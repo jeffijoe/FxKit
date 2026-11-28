@@ -12,7 +12,7 @@ public static class BoxT
     /// <summary>
     ///     <c>Task</c> of <c>Box</c> Transformer Method for <c>Map</c>.
     /// </summary>
-    public static Task<Box<U>> MapT<T, U>(this Task<Box<T>> source, Func<T, U> selector) => source.Map(inner => inner.Map(selector));
+    public static async Task<Box<U>> MapT<T, U>(this Task<Box<T>> source, Func<T, U> selector) => (await source.ConfigureAwait(false)).Map(selector);
 }
 
 -------------
@@ -32,7 +32,7 @@ namespace Containers
         /// <summary>
         ///     <c>Task</c> of <c>Wrapped</c> Transformer Method for <c>Map</c>.
         /// </summary>
-        public static Task<Wrapped<U>> MapT<T, U>(this Task<Wrapped<T>> source, Func<T, U> selector) => source.Map(inner => inner.Map(selector));
+        public static async Task<Wrapped<U>> MapT<T, U>(this Task<Wrapped<T>> source, Func<T, U> selector) => (await source.ConfigureAwait(false)).Map(selector);
     }
 }
 
