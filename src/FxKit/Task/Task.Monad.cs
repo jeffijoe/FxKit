@@ -16,7 +16,7 @@ public static partial class TaskExtensions
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task<R> FlatMap<T, R>(this Task<T> source, Func<T, Task<R>> selector) =>
-        await selector(await source);
+        await selector(await source.ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>
     ///     Maps a task's result to another task of a different value.
@@ -31,5 +31,5 @@ public static partial class TaskExtensions
     public static async ValueTask<R> FlatMap<T, R>(
         this ValueTask<T> source,
         Func<T, Task<R>> selector) =>
-        await selector(await source);
+        await selector(await source.ConfigureAwait(false)).ConfigureAwait(false);
 }
