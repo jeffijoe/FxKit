@@ -64,7 +64,7 @@ public static partial class Validation
     {
         if (source.TryGet(out var valid, out _))
         {
-            await callback(valid);
+            await callback(valid).ConfigureAwait(false);
         }
 
         return source;
@@ -87,7 +87,7 @@ public static partial class Validation
     {
         if (!source.TryGet(out _, out var invalid))
         {
-            await callback(invalid);
+            await callback(invalid).ConfigureAwait(false);
         }
 
         return source;
