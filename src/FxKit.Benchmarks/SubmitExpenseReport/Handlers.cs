@@ -44,6 +44,46 @@ public sealed class FxKitLinqHandler(
 }
 
 /// <summary>
+///     Same as <see cref="FxKitLinqHandler" />, but the sync steps bind directly instead of
+///     being lifted with <c>ToTask()</c>.
+/// </summary>
+public sealed class FxKitLinqNoToTaskHandler(
+    FxKitRepository repository,
+    Policies policies,
+    TimeProvider clock)
+{
+    private const decimal AutoApprovalLimit = 500m;
+
+    public Task<Result<Saved, SubmitCommandProblem>> HandleAsync(
+        SubmitCommand command,
+        CancellationToken ct = default) =>
+        // Retrieve the report.
+        from retrieved in repository.GetAsync(command.Id, ct)
+            .OkOrElseT(() => SubmitCommandProblem.NotFound.Of(command.Id))
+        let report = retrieved.Report
+
+        // Only the submitter can submit it.
+        from _1 in policies.CanEditAsync(command.Actor, report)
+            .Map(Result.RequireTrue)
+            .MapErrT(_ => SubmitCommandProblem.Denied.Of())
+
+        // The submitter must have seen the latest revision.
+        from _2 in Result.RequireTrue(retrieved.Revision == command.ExpectedRevision)
+            .MapErr(_ => SubmitCommandProblem.RevisionMismatch.Of(retrieved.Revision))
+
+        // Submit it; small reports are approved right away.
+        let now = clock.GetUtcNow()
+        from _3 in report.Submit(submittedAt: now, autoApprovalLimit: AutoApprovalLimit)
+            .MapErr(SubmitCommandProblem.NotAllowed.λ)
+
+        // Save. Someone saving in between is also a revision mismatch.
+        from saved in repository.SaveAsync(report, command.ExpectedRevision, ct)
+            .MapErrT(_ => SubmitCommandProblem.RevisionMismatch.Of(retrieved.Revision))
+        let _4 = ExpenseReportMetrics.RecordSubmitted(report)
+        select saved;
+}
+
+/// <summary>
 ///     Same FxKit types, but written with <c>await</c>, <c>TryGet</c> and early returns.
 /// </summary>
 public sealed class FxKitImperativeHandler(
