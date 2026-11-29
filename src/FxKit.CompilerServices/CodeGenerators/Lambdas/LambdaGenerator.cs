@@ -60,6 +60,13 @@ public class LambdaGenerator : IIncrementalGenerator
             var containingType = methodSymbol.ContainingType;
             var fullyQualifiedContainingTypeMetadataName =
                 containingType.GetFullyQualifiedMetadataName();
+
+            // The analyzer reports a method with too many parameters for a `Func`.
+            if (methodSymbol.Parameters.Length > SourceGenerationHelper.MaxLambdaParameters)
+            {
+                return null;
+            }
+
             var parameters = methodSymbol.Parameters.Select(BasicParameter.FromSymbol)
                 .ToEquatableArray();
             var methodSyntax = Unsafe.As<MethodDeclarationSyntax>(ctx.TargetNode);
@@ -93,7 +100,9 @@ public class LambdaGenerator : IIncrementalGenerator
             var constructor = typeSymbol.InstanceConstructors.FirstOrDefault(static c =>
                 c.DeclaredAccessibility == Accessibility.Public);
 
-            if (constructor is null)
+            // The analyzer reports a constructor with too many parameters for a `Func`.
+            if (constructor is null ||
+                constructor.Parameters.Length > SourceGenerationHelper.MaxLambdaParameters)
             {
                 return null;
             }
