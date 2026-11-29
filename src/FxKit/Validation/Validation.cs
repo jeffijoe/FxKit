@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using FxKit.CompilerServices;
 
 namespace FxKit;
@@ -101,6 +102,27 @@ public readonly struct Validation<TValid, TInvalid>
         }
 
         return new Validation<TValid, TInvalid>(valid: default!, errors: errors, isValid: false);
+    }
+
+    /// <summary>
+    ///     Returns <c>true</c> if the <see cref="Validation{TValid,TInvalid}" /> is in a Valid state
+    ///     and assigns the value to <paramref name="valid" />; returns <c>false</c> otherwise and
+    ///     assigns the errors to <paramref name="invalid" />.
+    /// </summary>
+    public bool TryGet(
+        [NotNullWhen(true)] out TValid? valid,
+        [NotNullWhen(false)] out IEnumerable<TInvalid>? invalid)
+    {
+        if (IsValid)
+        {
+            valid = _value;
+            invalid = null;
+            return true;
+        }
+
+        valid = default;
+        invalid = _errors;
+        return false;
     }
 
     /// <summary>
