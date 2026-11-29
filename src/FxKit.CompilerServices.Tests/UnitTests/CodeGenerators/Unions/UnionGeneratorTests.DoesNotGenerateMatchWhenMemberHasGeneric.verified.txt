@@ -13,14 +13,15 @@ public abstract partial record WithGeneric
 {
     public sealed partial record Ok : WithGeneric
     {
+        private static readonly WithGeneric __sharedInstance = new Ok();
+
         /// <summary>
         ///     The same as "new Ok" but the return type is that of the base type.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [ExcludeFromCodeCoverage]
         [DebuggerHidden]
-        public static WithGeneric Of() =>
-            new Ok();
+        public static WithGeneric Of() => __sharedInstance;
 
         /// <summary>
         ///     A Func variant for 'Of'
@@ -30,14 +31,15 @@ public abstract partial record WithGeneric
 
     public sealed partial record Nope<T> : WithGeneric
     {
+        private static readonly WithGeneric __sharedInstance = new Nope<T>();
+
         /// <summary>
         ///     The same as "new Nope" but the return type is that of the base type.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [ExcludeFromCodeCoverage]
         [DebuggerHidden]
-        public static WithGeneric Of() =>
-            new Nope<T>();
+        public static WithGeneric Of() => __sharedInstance;
 
         /// <summary>
         ///     A Func variant for 'Of'

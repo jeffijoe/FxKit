@@ -217,6 +217,75 @@ public class UnionGeneratorTests
     }
 
     [Test]
+    public async Task SharesInstancesOnlyForMembersWithoutState()
+    {
+        var output = Generate(
+            """
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                // Shares an instance: no state at all.
+                partial record Empty;
+
+                // Shares an instance per constructed type, like `Generic<int>`.
+                partial record Generic<T>;
+
+                // Shares an instance: a computed property has no backing field.
+                partial record Computed
+                {
+                    public string Message => "computed";
+                }
+
+                // Doesn't share: a settable auto-property has a backing field.
+                partial record WithProperty
+                {
+                    public string? Detail { get; set; }
+                }
+
+                // Doesn't share: the field is declared in another partial part, below.
+                partial record WithFieldElsewhere;
+
+                // Doesn't share: the `field` keyword gives the property a backing field.
+                partial record WithFieldKeyword
+                {
+                    public int Count { get => field; set => field = value; }
+                }
+
+                // Doesn't share: a constructor could have side effects.
+                partial record WithConstructor
+                {
+                    public WithConstructor() => System.Console.WriteLine("Created");
+                }
+
+                // Doesn't share: it has parameters.
+                partial record WithParameters(int Code);
+            }
+
+            public partial record Problem
+            {
+                public partial record WithFieldElsewhere
+                {
+                    public int Count;
+                }
+            }
+
+            // Doesn't share for any member: the union itself has state, which every member inherits.
+            [Union]
+            public partial record StatefulUnion
+            {
+                public string? Note { get; set; }
+
+                partial record Empty;
+            }
+            """);
+        await output.VerifyGeneratedCode();
+    }
+
+    [Test]
     public async Task SkipsLambdaForMembersWithMoreThan16Parameters()
     {
         const string Source =
