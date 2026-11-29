@@ -81,9 +81,14 @@ internal static class UnionSyntaxBuilder
         {
             PrintUnionConstructorOf(sb, union, member);
             sb.WriteLine();
-            sb.WriteLine();
-            PrintUnionConstructorLambda(sb, union, member);
-            sb.WriteLine();
+
+            // A member with more parameters than a `Func` can take only gets `Of`.
+            if (member.Parameters.Length <= SourceGenerationHelper.MaxLambdaParameters)
+            {
+                sb.WriteLine();
+                PrintUnionConstructorLambda(sb, union, member);
+                sb.WriteLine();
+            }
         }
     }
 

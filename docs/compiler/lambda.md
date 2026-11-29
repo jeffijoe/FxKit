@@ -21,3 +21,6 @@ var person = Valid(Person.λ)
     .OkOrElse(error => error.ToJoinedString())
     .Unwrap();
 ```
+
+Since .NET only defines `Func` up to 16 parameters, `[Lambda]` supports up to 16 too. For a constructor or
+method with more, no `λ` is generated, and the analyzer reports `FXKIT0010`.

@@ -180,6 +180,26 @@ public class LambdaGeneratorConstructorLambdaTest
         await generated.VerifyGeneratedCode();
     }
 
+    [Test]
+    public async Task SkipsTypesWithMoreThan16Parameters()
+    {
+        const string InputSource =
+            """
+            using FxKit.CompilerServices;
+
+            namespace Woah.SoCool;
+
+            [Lambda]
+            public partial record Sixteen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16);
+
+            [Lambda]
+            public partial record Seventeen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16, int A17);
+            """;
+
+        var generated = Generate(InputSource);
+        await generated.VerifyGeneratedCode();
+    }
+
     private static string Generate(string source) =>
         CodeGeneratorTestUtil.GetGeneratedOutput(new LambdaGenerator(), source);
 }
