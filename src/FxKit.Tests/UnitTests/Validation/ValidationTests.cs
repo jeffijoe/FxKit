@@ -156,6 +156,105 @@ public partial class ValidationTests
     }
 
     [Test]
+    public void Applying_AllArgumentsAtOnce()
+    {
+        Valid(MyStructure.λ)
+            .Apply(BakeErr<string>.Valid(1), BakeErr<string>.Valid("Valid"))
+            .Should()
+            .BeValid(new MyStructure(Arg1: 1, Arg2: "Valid"));
+
+        // The errors are collected in argument order, skipping the valid ones.
+        Valid(FiveArgs.λ)
+            .Apply(
+                BakeValid<int>.Invalid("first"),
+                BakeErr<string>.Valid("two"),
+                BakeValid<decimal>.Invalid(["third", "third again"]),
+                BakeErr<string>.Valid(true),
+                BakeValid<char>.Invalid("fifth"))
+            .Should()
+            .BeInvalid(["first", "third", "third again", "fifth"]);
+    }
+
+    [Test]
+    public void Applying_SixteenArgumentsAtOnce()
+    {
+        Valid(SixteenArgs.λ)
+            .Apply(
+                BakeErr<string>.Valid(1),
+                BakeErr<string>.Valid(2),
+                BakeErr<string>.Valid(3),
+                BakeErr<string>.Valid(4),
+                BakeErr<string>.Valid(5),
+                BakeErr<string>.Valid(6),
+                BakeErr<string>.Valid(7),
+                BakeErr<string>.Valid(8),
+                BakeErr<string>.Valid(9),
+                BakeErr<string>.Valid(10),
+                BakeErr<string>.Valid(11),
+                BakeErr<string>.Valid(12),
+                BakeErr<string>.Valid(13),
+                BakeErr<string>.Valid(14),
+                BakeErr<string>.Valid(15),
+                BakeErr<string>.Valid(16))
+            .Should()
+            .BeValid(
+                new SixteenArgs(
+                    A: 1,
+                    B: 2,
+                    C: 3,
+                    D: 4,
+                    E: 5,
+                    F: 6,
+                    G: 7,
+                    H: 8,
+                    I: 9,
+                    J: 10,
+                    K: 11,
+                    L: 12,
+                    M: 13,
+                    N: 14,
+                    O: 15,
+                    P: 16));
+
+        Valid(SixteenArgs.λ)
+            .Apply(
+                BakeValid<int>.Invalid("first"),
+                BakeErr<string>.Valid(2),
+                BakeErr<string>.Valid(3),
+                BakeErr<string>.Valid(4),
+                BakeErr<string>.Valid(5),
+                BakeErr<string>.Valid(6),
+                BakeErr<string>.Valid(7),
+                BakeErr<string>.Valid(8),
+                BakeErr<string>.Valid(9),
+                BakeErr<string>.Valid(10),
+                BakeErr<string>.Valid(11),
+                BakeErr<string>.Valid(12),
+                BakeErr<string>.Valid(13),
+                BakeErr<string>.Valid(14),
+                BakeErr<string>.Valid(15),
+                BakeValid<int>.Invalid("sixteenth"))
+            .Should()
+            .BeInvalid(["first", "sixteenth"]);
+    }
+
+    [Test]
+    public void Applying_AllArgumentsAtOnce_WhenTheFunctionIsInvalid()
+    {
+        Validation<Func<int, string, MyStructure>, string> invalidFunc = Invalid("no function");
+
+        invalidFunc
+            .Apply(BakeErr<string>.Valid(1), BakeErr<string>.Valid("Valid"))
+            .Should()
+            .BeInvalid("no function");
+
+        invalidFunc
+            .Apply(BakeValid<int>.Invalid("bad"), BakeValid<string>.Invalid("worse"))
+            .Should()
+            .BeInvalid(["no function", "bad", "worse"]);
+    }
+
+    [Test]
     public void Applying_ValidArgumentsToAValidFunction()
     {
         Valid(MyStructure.λ)
@@ -274,4 +373,23 @@ public partial class ValidationTests
 
     [Lambda]
     public partial record FiveArgs(int A, string B, decimal C, bool D, char E);
+
+    [Lambda]
+    public partial record SixteenArgs(
+        int A,
+        int B,
+        int C,
+        int D,
+        int E,
+        int F,
+        int G,
+        int H,
+        int I,
+        int J,
+        int K,
+        int L,
+        int M,
+        int N,
+        int O,
+        int P);
 }

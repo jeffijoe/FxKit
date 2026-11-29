@@ -40,6 +40,11 @@ public class ParseLineItemBenchmarks
         FxKitLineItemParser.Parse(request)
             .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e.ToList()));
 
+    [Benchmark]
+    public string FxKitApplyAll() =>
+        FxKitLineItemParser.ParseAll(request)
+            .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e.ToList()));
+
     [GlobalSetup]
     public void Setup()
     {
@@ -62,11 +67,12 @@ public class ParseLineItemBenchmarks
         // Make sure both parsers agree before we time them.
         var plain = Plain();
         var fxKit = FxKitApplicative();
+        var applyAll = FxKitApplyAll();
         var expectValid = Scenario == ParseScenario.Valid;
-        if (plain != fxKit || plain == "" != expectValid)
+        if (plain != fxKit || plain != applyAll || plain == "" != expectValid)
         {
             throw new InvalidOperationException(
-                $"Parsers disagree for {Scenario}: plain='{plain}', fxKit='{fxKit}'");
+                $"Parsers disagree for {Scenario}: plain='{plain}', fxKit='{fxKit}', applyAll='{applyAll}'");
         }
     }
 

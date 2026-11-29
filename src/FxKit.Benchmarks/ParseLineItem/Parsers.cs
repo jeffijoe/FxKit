@@ -24,6 +24,27 @@ public static class FxKitLineItemParser
                             TooPrecise: _ => "The amount cannot have more than 2 decimal places"))))
             .Apply(Required(body.IncurredOn, "incurred_on"));
 
+    /// <summary>
+    ///     Same as <see cref="Parse" />, but applies all 5 arguments at once.
+    /// </summary>
+    public static Validation<LineItem, string> ParseAll(AddLineItemRequest body) =>
+        Valid(LineItem.λ)
+            .Apply(
+                ParseLineItemId(body.Id),
+                Description.Parse(body.Description)
+                    .MapInvalid(p => p.Match(
+                        Empty: _ => "The description cannot be empty",
+                        TooLong: tooLong =>
+                            $"The description cannot be longer than {tooLong.MaxLength} characters")),
+                ParseCategory(body.Category),
+                Required(body.Amount, "amount")
+                    .FlatMap(amount => Amount.Parse(amount)
+                        .MapInvalid(p => p.Match(
+                            NotPositive: _ => "The amount must be greater than zero",
+                            TooLarge: tooLarge => $"A single expense cannot be more than {tooLarge.Max}",
+                            TooPrecise: _ => "The amount cannot have more than 2 decimal places"))),
+                Required(body.IncurredOn, "incurred_on"));
+
     private static Validation<LineItemId, string> ParseLineItemId(Guid? id) =>
         LineItemId.Parse(id)
             .MapInvalid(p => p.Match(Empty: _ => "The line item ID cannot be empty"));
