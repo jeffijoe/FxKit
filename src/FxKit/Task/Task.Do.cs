@@ -17,7 +17,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task<T> Do<T>(this Task<T> source, Action<T> callback)
     {
-        var result = await source;
+        var result = await source.ConfigureAwait(false);
         callback(result);
         return result;
     }
@@ -34,7 +34,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async ValueTask<T> Do<T>(this ValueTask<T> source, Action<T> callback)
     {
-        var result = await source;
+        var result = await source.ConfigureAwait(false);
         callback(result);
         return result;
     }
@@ -49,7 +49,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task Do(this Task source, Action callback)
     {
-        await source;
+        await source.ConfigureAwait(false);
         callback();
     }
 
@@ -63,7 +63,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async ValueTask Do(this ValueTask source, Action callback)
     {
-        await source;
+        await source.ConfigureAwait(false);
         callback();
     }
 
@@ -79,8 +79,8 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task<T> DoAsync<T>(this Task<T> source, Func<T, Task> callback)
     {
-        var result = await source;
-        await callback(result);
+        var result = await source.ConfigureAwait(false);
+        await callback(result).ConfigureAwait(false);
         return result;
     }
 
@@ -96,8 +96,8 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async ValueTask<T> DoAsync<T>(this ValueTask<T> source, Func<T, Task> callback)
     {
-        var result = await source;
-        await callback(result);
+        var result = await source.ConfigureAwait(false);
+        await callback(result).ConfigureAwait(false);
         return result;
     }
 
@@ -110,8 +110,8 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task DoAsync(this Task source, Func<Task> callback)
     {
-        await source;
-        await callback();
+        await source.ConfigureAwait(false);
+        await callback().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task DoAsync(this ValueTask source, Func<Task> callback)
     {
-        await source;
-        await callback();
+        await source.ConfigureAwait(false);
+        await callback().ConfigureAwait(false);
     }
 }

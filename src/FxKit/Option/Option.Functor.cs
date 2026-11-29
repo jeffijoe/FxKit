@@ -49,7 +49,7 @@ public static partial class Option
     {
         return source.TryGet(out var value)
             ? HandleSome(value, selector)
-            : Task.FromResult(Option<U>.None);
+            : OptionCompletedTasks<U>.None;
 
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

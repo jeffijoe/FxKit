@@ -39,5 +39,31 @@ public class TaskOptionMonadTests
         await resultTwo.Should().BeNone();
     }
 
+    [Test]
+    public async Task SelectMany_WhenSelectingSyncOption_FlatMapsCorrectly()
+    {
+        await Option<int>.Some(3).ToTask().SelectMany(x => Some(x + 1)).Should().BeSome(4);
+        await Option<int>.Some(3).ToTask().SelectMany(_ => Option<int>.None).Should().BeNone();
+        await Option<int>.None.ToTask().SelectMany(x => Some(x + 1)).Should().BeNone();
+    }
+
+    [Test]
+    public async Task SelectMany_WithCollectionSelector_WhenSelectingSyncOption_FlatMapsCorrectly()
+    {
+        var resultOne =
+            from v1 in Some(3).ToTask()
+            from v2 in Some(v1 + 1)
+            select v1 + v2;
+
+        await resultOne.Should().BeSome(7);
+
+        var resultTwo =
+            from v1 in Some(3).ToTask()
+            from v2 in Option<int>.None
+            select v1 + v2;
+
+        await resultTwo.Should().BeNone();
+    }
+
     #endregion
 }
