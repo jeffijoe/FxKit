@@ -16,6 +16,25 @@ public class UnionGeneratorCompiledTests
             .Be("a sandwich that wraps a hotdog sandwich");
     }
 
+    [Test]
+    public void SharesTheInstanceOfAMemberWithoutState()
+    {
+        // `Hotdog` has no state, so the generator returns one shared instance from `Of()`.
+        Sandwich.Hotdog.Of().Should().BeSameAs(Sandwich.Hotdog.Of());
+        Sandwich.Hotdog.λ().Should().BeSameAs(Sandwich.Hotdog.Of());
+
+        // A new instance is still equal to the shared one, because records compare by value.
+        Sandwich.Hotdog.Of().Should().Be(new Sandwich.Hotdog());
+
+        // A generic member gets one shared instance per constructed type.
+        Shape.Empty<int>.Of().Should().BeSameAs(Shape.Empty<int>.Of());
+        Shape.Empty<string>.Of().Should().NotBeSameAs(Shape.Empty<int>.Of());
+
+        // `Sub` has a parameter, so every call creates a new instance.
+        var bread = Bread.White.Of();
+        Sandwich.Sub.Of(bread).Should().NotBeSameAs(Sandwich.Sub.Of(bread));
+    }
+
     private static string DescribeSandwich(Sandwich sandwich) => sandwich.Match(
         Hotdog: _ => "a hotdog sandwich",
         Sub: sub => $"a sub with {DescribeBread(bread: sub.Bread)}",
@@ -55,4 +74,10 @@ public partial record Bread
     partial record White;
 
     partial record WholeWheat(int NumberOfGrains);
+}
+
+[Union]
+public partial record Shape
+{
+    partial record Empty<T>;
 }

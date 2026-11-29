@@ -62,6 +62,10 @@ public class UnionGenerator : IIncrementalGenerator
 
         using var constructors = new ImmutableArrayBuilder<UnionMember>();
 
+        // Every case inherits the union's instance state, so cases can't share an instance
+        // when the union itself has state.
+        var unionHasInstanceState = HasInstanceState(recordSymbol, cancellationToken);
+
         var hasGenericMembers = false;
         foreach (var nestedRecordDecl in recordDeclaration.Members.OfType<RecordDeclarationSyntax>())
         {
@@ -84,12 +88,23 @@ public class UnionGenerator : IIncrementalGenerator
                 hasGenericMembers = nestedRecordDecl.TypeParameterList is { Parameters.Count: > 0 };
             }
 
+            // A generic member works too: .NET keeps one static field per constructed type, so
+            // `Empty<int>` and `Empty<string>` each get their own shared instance.
+            var memberName = nestedRecordDecl.Identifier.ValueText;
+            var memberArity = nestedRecordDecl.TypeParameterList?.Parameters.Count ?? 0;
+            var canShareInstance =
+                !unionHasInstanceState &&
+                constructorParameters.Length == 0 &&
+                recordSymbol.GetTypeMembers(memberName, memberArity) is [var memberSymbol] &&
+                !HasInstanceState(memberSymbol, cancellationToken);
+
             constructors.Add(
                 new UnionMember(
-                    MemberName: nestedRecordDecl.Identifier.ValueText,
+                    MemberName: memberName,
                     MemberNameWithSignature: TypeHierarchyHelper.GetIdentifierWithSignature(
                         nestedRecordDecl),
-                    Parameters: constructorParameters));
+                    Parameters: constructorParameters,
+                    CanShareInstance: canShareInstance));
         }
 
         var ancestorTypeHierarchy = TypeHierarchyHelper.GetTypeHierarchy(recordDeclaration);
@@ -103,6 +118,98 @@ public class UnionGenerator : IIncrementalGenerator
             UnionNamespace: recordSymbol.ContainingNamespace.ToNonGlobalDisplayName(),
             AncestorTypeHierarchy: ancestorTypeHierarchy,
             Members: new EquatableArray<UnionMember>(constructors.ToArray()));
+    }
+
+    /// <summary>
+    ///     Whether any partial declaration of the type might give its instances state.
+    /// </summary>
+    /// <remarks>
+    ///     We only read syntax, because asking the symbol for its members makes Roslyn build all of
+    ///     them, including the ones it generates for records, and the transform runs on every edit.
+    ///     For example, that alone made a project with 300 unions take twice as long per edit.
+    ///     <para />
+    ///     We err on the side of "has state": anything we don't recognize as stateless counts.
+    /// </remarks>
+    private static bool HasInstanceState(INamedTypeSymbol symbol, CancellationToken cancellationToken)
+    {
+        foreach (var reference in symbol.DeclaringSyntaxReferences)
+        {
+            // This only narrows the type, because we only pass in union records and their members.
+            if (reference.GetSyntax(cancellationToken) is not RecordDeclarationSyntax declaration)
+            {
+                return true;
+            }
+
+            // Primary constructor parameters become properties with backing fields.
+            if (declaration.ParameterList is { Parameters.Count: > 0 })
+            {
+                return true;
+            }
+
+            foreach (var member in declaration.Members)
+            {
+                if (!IsStateless(member))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Whether the member can't hold any per-instance state.
+    /// </summary>
+    private static bool IsStateless(MemberDeclarationSyntax member)
+    {
+        if (member.Modifiers.Any(SyntaxKind.StaticKeyword) ||
+            member.Modifiers.Any(SyntaxKind.ConstKeyword))
+        {
+            return true;
+        }
+
+        return member switch
+        {
+            // Methods and nested types don't add fields.
+            MethodDeclarationSyntax or
+                OperatorDeclarationSyntax or
+                ConversionOperatorDeclarationSyntax or
+                BaseTypeDeclarationSyntax or
+                DelegateDeclarationSyntax => true,
+
+            // `string Message => "...";` is computed, unless it uses the `field` keyword.
+            BasePropertyDeclarationSyntax property => IsComputedProperty(property),
+
+            // Fields, event fields, constructors (which could have side effects), and anything else.
+            _ => false
+        };
+    }
+
+    /// <summary>
+    ///     Whether the property is computed on every read, so it has no backing field.
+    /// </summary>
+    private static bool IsComputedProperty(BasePropertyDeclarationSyntax property)
+    {
+        if (property is PropertyDeclarationSyntax { Initializer: not null })
+        {
+            return false;
+        }
+
+        if (property.AccessorList is { } accessors)
+        {
+            foreach (var accessor in accessors.Accessors)
+            {
+                // An accessor without a body, like `get;`, is an auto-property.
+                if (accessor.Body is null && accessor.ExpressionBody is null)
+                {
+                    return false;
+                }
+            }
+        }
+
+        // The `field` keyword gives the property a backing field.
+        return !property.DescendantNodes().Any(static n => n.IsKind(SyntaxKind.FieldExpression));
     }
 
     /// <summary>
@@ -230,7 +337,11 @@ internal record UnionGeneration(
 /// <summary>
 ///     A union member.
 /// </summary>
+/// <param name="CanShareInstance">
+///     Whether the member has no state, so <c>Of()</c> can return one shared instance.
+/// </param>
 internal record UnionMember(
     string MemberName,
     string MemberNameWithSignature,
-    EquatableArray<BasicParameter> Parameters);
+    EquatableArray<BasicParameter> Parameters,
+    bool CanShareInstance);
