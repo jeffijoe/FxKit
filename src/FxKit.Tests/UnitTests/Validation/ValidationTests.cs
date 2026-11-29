@@ -115,6 +115,58 @@ public partial class ValidationTests
     }
 
     [Test]
+    public void Applying_WithFiveArguments()
+    {
+        Valid(FiveArgs.λ)
+            .Apply(BakeErr<string>.Valid(1))
+            .Apply(BakeErr<string>.Valid("two"))
+            .Apply(BakeErr<string>.Valid(3m))
+            .Apply(BakeErr<string>.Valid(true))
+            .Apply(BakeErr<string>.Valid('5'))
+            .Should()
+            .BeValid(new FiveArgs(A: 1, B: "two", C: 3m, D: true, E: '5'));
+
+        // The errors are collected in argument order, skipping the valid ones.
+        Valid(FiveArgs.λ)
+            .Apply(BakeValid<int>.Invalid("first"))
+            .Apply(BakeErr<string>.Valid("two"))
+            .Apply(BakeValid<decimal>.Invalid(["third", "third again"]))
+            .Apply(BakeErr<string>.Valid(true))
+            .Apply(BakeValid<char>.Invalid("fifth"))
+            .Should()
+            .BeInvalid(["first", "third", "third again", "fifth"]);
+    }
+
+    [Test]
+    public void Applying_WhenTheFunctionIsInvalid()
+    {
+        Validation<Func<int, string, MyStructure>, string> invalidFunc = Invalid("no function");
+
+        invalidFunc
+            .Apply(BakeErr<string>.Valid(1))
+            .Apply(BakeErr<string>.Valid("Valid"))
+            .Should()
+            .BeInvalid("no function");
+
+        invalidFunc
+            .Apply(BakeValid<int>.Invalid("bad"))
+            .Apply(BakeValid<string>.Invalid("worse"))
+            .Should()
+            .BeInvalid(["no function", "bad", "worse"]);
+    }
+
+    [Test]
+    public void Applying_ValidArgumentsToAValidFunction()
+    {
+        Valid(MyStructure.λ)
+            .Apply(Valid(1))
+            .Apply(Valid("Valid"))
+            .Map(s => s.Arg2)
+            .Should()
+            .Be(Valid("Valid"));
+    }
+
+    [Test]
     public void MapInvalid()
     {
         Validation<int, string> validation = Valid(1);
@@ -219,4 +271,7 @@ public partial class ValidationTests
 
     [Lambda]
     public partial record MyStructure(int Arg1, string Arg2);
+
+    [Lambda]
+    public partial record FiveArgs(int A, string B, decimal C, bool D, char E);
 }

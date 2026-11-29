@@ -36,13 +36,11 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: f => arg.Match(
-                Valid: t => Validation<TNewValid, TInvalid>.Valid(f(t)),
-                Invalid: err => Validation<TNewValid, TInvalid>.Invalid(err)),
-            Invalid: sourceErr => arg.Match(
-                Valid: _ => Validation<TNewValid, TInvalid>.Invalid(sourceErr),
-                Invalid: argErr => Validation<TNewValid, TInvalid>.Invalid(sourceErr.Concat(argErr))));
+        => source.TryGet(out var f, out var sourceErrors)
+            ? arg.TryGet(out var t, out var argErrors)
+                ? Validation<TNewValid, TInvalid>.Valid(f(t))
+                : Validation<TNewValid, TInvalid>.Invalid(argErrors)
+            : Validation<TNewValid, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -55,7 +53,11 @@ public static partial class Validation
         Validation<T1, TInvalid> arg)
         where T1 : notnull
         where TInvalid : notnull
-        => source.Map(f => f.Curry()).Apply(arg);
+        => source.TryGet(out var f, out var sourceErrors)
+            ? arg.TryGet(out var t1, out var argErrors)
+                ? Validation<Func<T2, R>, TInvalid>.Valid(f.Apply(t1))
+                : Validation<Func<T2, R>, TInvalid>.Invalid(argErrors)
+            : Validation<Func<T2, R>, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -67,7 +69,11 @@ public static partial class Validation
         this Validation<Func<T1, T2, T3, R>, TInvalid> source,
         Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, R>, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -78,7 +84,11 @@ public static partial class Validation
         this Validation<Func<T1, T2, T3, T4, R>, TInvalid> source,
         Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, R>, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -90,7 +100,11 @@ public static partial class Validation
         this Validation<Func<T1, T2, T3, T4, T5, R>, TInvalid> source,
         Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, R>, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -103,7 +117,11 @@ public static partial class Validation
         this Validation<Func<T1, T2, T3, T4, T5, T6, R>, TInvalid> source,
         Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, T6, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, T6, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, T6, R>, TInvalid>.Invalid(CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -116,7 +134,12 @@ public static partial class Validation
         this Validation<Func<T1, T2, T3, T4, T5, T6, T7, R>, TInvalid> source,
         Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, T6, T7, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, T6, T7, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, T6, T7, R>, TInvalid>.Invalid(
+            CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -129,7 +152,12 @@ public static partial class Validation
             this Validation<Func<T1, T2, T3, T4, T5, T6, T7, T8, R>, TInvalid> source,
             Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, T6, T7, T8, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, T6, T7, T8, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, T6, T7, T8, R>, TInvalid>.Invalid(
+            CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -142,7 +170,12 @@ public static partial class Validation
             this Validation<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, R>, TInvalid> source,
             Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, R>, TInvalid>.Invalid(
+            CombineErrors(sourceErrors, arg));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -155,7 +188,24 @@ public static partial class Validation
             this Validation<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, R>, TInvalid> source,
             Validation<T1, TInvalid> arg)
         where T1 : notnull
-        where TInvalid : notnull => source.Map(f => f.CurryFirst()).Apply(arg);
+        where TInvalid : notnull => source.TryGet(out var f, out var sourceErrors)
+        ? arg.TryGet(out var t1, out var argErrors)
+            ? Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, T10, R>, TInvalid>.Valid(f.Apply(t1))
+            : Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, T10, R>, TInvalid>.Invalid(argErrors)
+        : Validation<Func<T2, T3, T4, T5, T6, T7, T8, T9, T10, R>, TInvalid>.Invalid(
+            CombineErrors(sourceErrors, arg));
+
+    /// <summary>
+    ///     Combines the source's errors with the argument's errors, if it has any.
+    /// </summary>
+    private static IEnumerable<TInvalid> CombineErrors<TArg, TInvalid>(
+        IEnumerable<TInvalid> sourceErrors,
+        Validation<TArg, TInvalid> arg)
+        where TArg : notnull
+        where TInvalid : notnull =>
+        arg.TryGet(out _, out var argErrors)
+            ? sourceErrors
+            : sourceErrors.Concat(argErrors);
 
     // Summary: You don't need to worry about these. They were added to solve specific type inference
     // edge cases and everything should just work.
@@ -218,7 +268,7 @@ public static partial class Validation
         Valid<T> arg)
         where T : notnull
         where R : notnull
-        => source.Map(f => f(arg.Value));
+        => new(source.Value(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -243,7 +293,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.Curry()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -268,7 +318,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, T3, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -293,7 +343,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, T3, T4, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -318,7 +368,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, T3, T4, T5, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -344,7 +394,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, T3, T4, T5, T6, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -370,7 +420,7 @@ public static partial class Validation
         this Valid<Func<T1, T2, T3, T4, T5, T6, T7, R>> source,
         Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -397,7 +447,7 @@ public static partial class Validation
             this Valid<Func<T1, T2, T3, T4, T5, T6, T7, T8, R>> source,
             Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -425,7 +475,7 @@ public static partial class Validation
             this Valid<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, R>> source,
             Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     /// <summary>
     ///     Partially applies the given argument to the inner function.
@@ -453,7 +503,7 @@ public static partial class Validation
             this Valid<Func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, R>> source,
             Valid<T1> arg)
         where T1 : notnull
-        => source.Map(f => f.CurryFirst()).Apply(arg);
+        => new(source.Value.Apply(arg.Value));
 
     #endregion
 }
