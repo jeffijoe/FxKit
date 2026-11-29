@@ -130,5 +130,18 @@ internal static class DiagnosticsDescriptors
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
+    /// <summary>
+    ///     A lambda function can't be generated for more than 16 parameters.
+    /// </summary>
+    public static readonly DiagnosticDescriptor LambdaHasTooManyParameters =
+        new(
+            id: "FXKIT0010",
+            title: "Lambda function cannot be generated for more than 16 parameters",
+            messageFormat:
+            "'{0}' has {1} parameters, but the System.Func<> type only supports up to 16 parameters, so a lambda function cannot be generated",
+            category: Categories.GeneralCodeGeneration,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
     #endregion
 }

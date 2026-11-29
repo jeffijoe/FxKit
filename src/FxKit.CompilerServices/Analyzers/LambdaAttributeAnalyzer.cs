@@ -16,7 +16,10 @@ public class LambdaAttributeAnalyzer : DiagnosticAnalyzer
 {
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [DiagnosticsDescriptors.LambdaAttributeCannotBeUsedOnNonStaticMethods];
+    [
+        DiagnosticsDescriptors.LambdaAttributeCannotBeUsedOnNonStaticMethods,
+        DiagnosticsDescriptors.LambdaHasTooManyParameters
+    ];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -26,6 +29,47 @@ public class LambdaAttributeAnalyzer : DiagnosticAnalyzer
         context.RegisterSyntaxNodeAction(
             AnalyzeNode,
             SyntaxKind.MethodDeclaration);
+        context.RegisterSymbolAction(
+            AnalyzeParameterCount,
+            SymbolKind.NamedType,
+            SymbolKind.Method);
+    }
+
+    /// <summary>
+    ///     Reports a <c>[Lambda]</c> target with more parameters than a <c>Func</c> can take. The
+    ///     generator skips those, so without this, <c>λ</c> would just be missing.
+    /// </summary>
+    private static void AnalyzeParameterCount(SymbolAnalysisContext ctx)
+    {
+        var hasLambdaAttribute = ctx.Symbol.GetAttributes()
+            .Any(static a => a.AttributeClass?.ToDisplayString() == LambdaGenerator.LambdaAttrName);
+        if (!hasLambdaAttribute)
+        {
+            return;
+        }
+
+        // Like the generator, we use the first public constructor of a type.
+        int? parameterCount = ctx.Symbol switch
+        {
+            IMethodSymbol method => method.Parameters.Length,
+
+            INamedTypeSymbol type =>
+                type.InstanceConstructors
+                    .FirstOrDefault(static c => c.DeclaredAccessibility == Accessibility.Public)
+                    ?.Parameters.Length,
+
+            _ => null
+        };
+
+        if (parameterCount > SourceGenerationHelper.MaxLambdaParameters)
+        {
+            ctx.ReportDiagnostic(
+                Diagnostic.Create(
+                    DiagnosticsDescriptors.LambdaHasTooManyParameters,
+                    ctx.Symbol.Locations.FirstOrDefault(),
+                    ctx.Symbol.Name,
+                    parameterCount));
+        }
     }
 
     /// <summary>

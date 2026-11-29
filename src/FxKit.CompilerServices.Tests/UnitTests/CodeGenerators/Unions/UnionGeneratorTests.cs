@@ -216,6 +216,28 @@ public class UnionGeneratorTests
         output.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task SkipsLambdaForMembersWithMoreThan16Parameters()
+    {
+        const string Source =
+            """
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Wide
+            {
+                partial record Sixteen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16);
+
+                partial record Seventeen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16, int A17);
+            }
+            """;
+
+        var generated = Generate(Source);
+        await generated.VerifyGeneratedCode();
+    }
+
     private static string Generate(string source) =>
         CodeGeneratorTestUtil.GetGeneratedOutput(new UnionGenerator(), source);
 }
