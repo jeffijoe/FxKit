@@ -1,4 +1,3 @@
-﻿using System.Diagnostics.CodeAnalysis;
 using FxKit.CompilerServices;
 
 namespace FxKit;
@@ -22,11 +21,10 @@ public static partial class Validation
         string? exceptionMessage = null)
         where TValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: t => t,
-            Invalid: _ =>
-                throw new InvalidOperationException(
-                    exceptionMessage ?? "Cannot unwrap the the value when in an Invalid state."));
+        => source.TryGet(out var valid, out _)
+            ? valid
+            : throw new InvalidOperationException(
+                exceptionMessage ?? "Cannot unwrap the value when in an Invalid state.");
 
     /// <summary>
     ///     Unwraps the value from the <see cref="Validation{TValid,TInvalid}" />, falling back to the
@@ -43,9 +41,7 @@ public static partial class Validation
         TValid fallback)
         where TValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: t => t,
-            Invalid: _ => fallback);
+        => source.TryGet(out var valid, out _) ? valid : fallback;
 
     /// <summary>
     ///     Unwraps the errors from the <see cref="Validation{TValid,TInvalid}" />.
@@ -62,32 +58,7 @@ public static partial class Validation
         this Validation<TValid, TInvalid> source)
         where TValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: _ =>
-                throw new InvalidOperationException("Cannot unwrap the error when in a valid state"),
-            Invalid: e => e);
-
-    /// <summary>
-    ///     Returns <c>true</c> if the <see cref="Validation{TValid,TInvalid}" /> is in a Valid state
-    ///     and assigns the value to <paramref name="valid" />; returns <c>false</c> otherwise and
-    ///     assigns the errors to <paramref name="invalid" />.
-    /// </summary>
-    /// <param name="source"></param>
-    /// <param name="valid"></param>
-    /// <param name="invalid"></param>
-    /// <typeparam name="TValid"></typeparam>
-    /// <typeparam name="TInvalid"></typeparam>
-    /// <returns></returns>
-    public static bool TryGet<TValid, TInvalid>(
-        this Validation<TValid, TInvalid> source,
-        [NotNullWhen(true)] out TValid? valid,
-        [NotNullWhen(false)] out IEnumerable<TInvalid>? invalid)
-        where TValid : notnull
-        where TInvalid : notnull
-    {
-        var isValid = source.IsValid;
-        valid = isValid ? source.Unwrap() : default;
-        invalid = isValid ? default : source.UnwrapInvalid();
-        return isValid;
-    }
+        => source.TryGet(out _, out var errors)
+            ? throw new InvalidOperationException("Cannot unwrap the error when in a valid state")
+            : errors;
 }
