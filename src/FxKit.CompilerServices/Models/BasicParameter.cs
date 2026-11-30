@@ -24,22 +24,43 @@ internal sealed record BasicParameter(
     /// <summary>
     ///     Converts a <see cref="IParameterSymbol" /> to a <see cref="BasicParameter" />.
     /// </summary>
-    /// <param name="symbol"></param>
+    /// <param name="symbol">
+    ///     The parameter to convert.
+    /// </param>
     /// <returns></returns>
-    internal static BasicParameter FromSymbol(IParameterSymbol symbol)
+    internal static BasicParameter FromSymbol(IParameterSymbol symbol) =>
+        FromType(
+            symbol.Type,
+            symbol.Name,
+            isAnnotated: symbol.NullableAnnotation is NullableAnnotation.Annotated);
+
+    /// <summary>
+    ///     Creates a <see cref="BasicParameter" /> from the parameter's type and name.
+    /// </summary>
+    /// <param name="type">
+    ///     The parameter's type. A top-level `?` on a reference type isn't part of it, so
+    ///     <paramref name="isAnnotated" /> has to say whether there is one.
+    /// </param>
+    /// <param name="identifier">
+    ///     The name of the parameter.
+    /// </param>
+    /// <param name="isAnnotated">
+    ///     Whether the parameter's type is written with a `?`.
+    /// </param>
+    /// <returns></returns>
+    internal static BasicParameter FromType(ITypeSymbol type, string identifier, bool isAnnotated)
     {
-        var fullyQualifiedTypeName =
-            symbol.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fullyQualifiedTypeName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         // If the type is a nullable value type, the type name will include a `?` as well, in which
         // case we won't need to write an additional token when printing.
         var requiresAdditionalNullableAnnotation =
-            symbol.NullableAnnotation is NullableAnnotation.Annotated &&
+            isAnnotated &&
             fullyQualifiedTypeName[^1] != '?';
 
         return new BasicParameter(
             FullyQualifiedTypeName: fullyQualifiedTypeName,
-            Identifier: symbol.Name,
+            Identifier: identifier,
             RequiresAdditionalNullableAnnotation: requiresAdditionalNullableAnnotation);
     }
 }
