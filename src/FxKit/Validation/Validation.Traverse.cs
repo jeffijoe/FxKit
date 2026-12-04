@@ -48,7 +48,10 @@ public static partial class Validation
             else
             {
                 invalidItems ??= [];
-                invalidItems.AddRange(invalid);
+                foreach (var error in invalid)
+                {
+                    invalidItems.Add(error);
+                }
             }
         }
 

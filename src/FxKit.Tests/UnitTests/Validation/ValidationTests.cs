@@ -271,16 +271,19 @@ public partial class ValidationTests
         Validation<int, string> validation = Valid(1);
         validation.MapInvalid(e => e.ToUpperInvariant()).Should().BeValid(1);
 
-        // An array of errors, from `Invalid(params E[])`.
+        validation = Invalid("bad");
+        validation.MapInvalid(e => e.ToUpperInvariant()).Should().BeInvalid(["BAD"]);
+
         validation = Invalid(["bad", "worse"]);
         validation.MapInvalid(e => e.ToUpperInvariant()).Should().BeInvalid(["BAD", "WORSE"]);
 
-        // A list of errors, from `Traverse`.
+        // Errors collected by `Traverse`.
         string[] items = ["a", "bb"];
         var traversed = items.Traverse(e => BakeValid<int>.Invalid(e));
         traversed.MapInvalid(e => e.ToUpperInvariant()).Should().BeInvalid(["A", "BB"]);
 
-        // A lazy sequence of errors, from `Apply`.
+        // Errors collected by chained `Apply`. The selector runs once per error, when we call
+        // `MapInvalid`, and not again when the assertion reads the errors.
         var calls = 0;
         Valid(MyStructure.λ)
             .Apply(BakeValid<int>.Invalid("bad"))
@@ -332,7 +335,7 @@ public partial class ValidationTests
         validation.UnwrapOr(2).Should().Be(1);
         validation.TryGet(out var valid, out var invalid).Should().BeTrue();
         valid.Should().Be(1);
-        invalid.Should().BeNull();
+        invalid.Should().BeEmpty();
         validation.Invoking(v => v.UnwrapInvalid()).Should().Throw<InvalidOperationException>();
 
         validation = Invalid(["bad"]);
