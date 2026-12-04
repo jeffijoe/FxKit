@@ -198,14 +198,12 @@ public static partial class Validation
     /// <summary>
     ///     Combines the source's errors with the argument's errors, if it has any.
     /// </summary>
-    private static IEnumerable<TInvalid> CombineErrors<TArg, TInvalid>(
-        IEnumerable<TInvalid> sourceErrors,
+    private static ErrorList<TInvalid> CombineErrors<TArg, TInvalid>(
+        ErrorList<TInvalid> sourceErrors,
         Validation<TArg, TInvalid> arg)
         where TArg : notnull
         where TInvalid : notnull =>
-        arg.TryGet(out _, out var argErrors)
-            ? sourceErrors
-            : sourceErrors.Concat(argErrors);
+        ErrorList<TInvalid>.Collect(sourceErrors, arg.Errors);
 
     #region Multiple-Argument Apply
 
@@ -224,16 +222,21 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        // We use `&` instead of `&&`, so we get the errors of every validation. The compiler
-        // can't follow `NotNullWhen` through `&`, which is why the values need a `!`.
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2))
+        // We only check `IsValid` here, so the valid path never reads the errors. We use `&`
+        // since every check is just a field read.
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(arg1.ValueOrDefault, arg2.ValueOrDefault));
         }
 
-        return Validation<R, TInvalid>.Invalid(CollectErrors(errors0, errors1, errors2));
+        return Validation<R, TInvalid>.Invalid(
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors));
     }
 
     /// <summary>
@@ -269,15 +272,24 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault));
         }
 
-        return Validation<R, TInvalid>.Invalid(CollectErrors(errors0, errors1, errors2, errors3));
+        return Validation<R, TInvalid>.Invalid(
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors));
     }
 
     /// <summary>
@@ -317,17 +329,27 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(errors0, errors1, errors2, errors3, errors4));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors));
     }
 
     /// <summary>
@@ -371,18 +393,30 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(errors0, errors1, errors2, errors3, errors4, errors5));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors));
     }
 
     /// <summary>
@@ -430,19 +464,33 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!, t6!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(errors0, errors1, errors2, errors3, errors4, errors5, errors6));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors));
     }
 
     /// <summary>
@@ -494,20 +542,36 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!, t6!, t7!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(errors0, errors1, errors2, errors3, errors4, errors5, errors6, errors7));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors));
     }
 
     /// <summary>
@@ -563,30 +627,39 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!, t6!, t7!, t8!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors));
     }
 
     /// <summary>
@@ -646,32 +719,42 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!, t6!, t7!, t8!, t9!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors));
     }
 
     /// <summary>
@@ -736,34 +819,45 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid)
         {
-            return Validation<R, TInvalid>.Valid(f!(t1!, t2!, t3!, t4!, t5!, t6!, t7!, t8!, t9!, t10!));
+            return Validation<R, TInvalid>.Valid(
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors));
     }
 
     /// <summary>
@@ -833,48 +927,48 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors));
     }
 
     /// <summary>
@@ -960,51 +1054,51 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11) &
-            arg12.TryGet(out var t12, out var errors12))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid &
+            arg12.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!,
-                    t12!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault,
+                    arg12.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11,
-                errors12));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors,
+                arg12.Errors));
     }
 
     /// <summary>
@@ -1096,54 +1190,54 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11) &
-            arg12.TryGet(out var t12, out var errors12) &
-            arg13.TryGet(out var t13, out var errors13))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid &
+            arg12.IsValid &
+            arg13.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!,
-                    t12!,
-                    t13!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault,
+                    arg12.ValueOrDefault,
+                    arg13.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11,
-                errors12,
-                errors13));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors,
+                arg12.Errors,
+                arg13.Errors));
     }
 
     /// <summary>
@@ -1240,57 +1334,57 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11) &
-            arg12.TryGet(out var t12, out var errors12) &
-            arg13.TryGet(out var t13, out var errors13) &
-            arg14.TryGet(out var t14, out var errors14))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid &
+            arg12.IsValid &
+            arg13.IsValid &
+            arg14.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!,
-                    t12!,
-                    t13!,
-                    t14!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault,
+                    arg12.ValueOrDefault,
+                    arg13.ValueOrDefault,
+                    arg14.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11,
-                errors12,
-                errors13,
-                errors14));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors,
+                arg12.Errors,
+                arg13.Errors,
+                arg14.Errors));
     }
 
     /// <summary>
@@ -1392,60 +1486,60 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11) &
-            arg12.TryGet(out var t12, out var errors12) &
-            arg13.TryGet(out var t13, out var errors13) &
-            arg14.TryGet(out var t14, out var errors14) &
-            arg15.TryGet(out var t15, out var errors15))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid &
+            arg12.IsValid &
+            arg13.IsValid &
+            arg14.IsValid &
+            arg15.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!,
-                    t12!,
-                    t13!,
-                    t14!,
-                    t15!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault,
+                    arg12.ValueOrDefault,
+                    arg13.ValueOrDefault,
+                    arg14.ValueOrDefault,
+                    arg15.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11,
-                errors12,
-                errors13,
-                errors14,
-                errors15));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors,
+                arg12.Errors,
+                arg13.Errors,
+                arg14.Errors,
+                arg15.Errors));
     }
 
     /// <summary>
@@ -1552,63 +1646,63 @@ public static partial class Validation
         where R : notnull
         where TInvalid : notnull
     {
-        if (source.TryGet(out var f, out var errors0) &
-            arg1.TryGet(out var t1, out var errors1) &
-            arg2.TryGet(out var t2, out var errors2) &
-            arg3.TryGet(out var t3, out var errors3) &
-            arg4.TryGet(out var t4, out var errors4) &
-            arg5.TryGet(out var t5, out var errors5) &
-            arg6.TryGet(out var t6, out var errors6) &
-            arg7.TryGet(out var t7, out var errors7) &
-            arg8.TryGet(out var t8, out var errors8) &
-            arg9.TryGet(out var t9, out var errors9) &
-            arg10.TryGet(out var t10, out var errors10) &
-            arg11.TryGet(out var t11, out var errors11) &
-            arg12.TryGet(out var t12, out var errors12) &
-            arg13.TryGet(out var t13, out var errors13) &
-            arg14.TryGet(out var t14, out var errors14) &
-            arg15.TryGet(out var t15, out var errors15) &
-            arg16.TryGet(out var t16, out var errors16))
+        if (source.IsValid &
+            arg1.IsValid &
+            arg2.IsValid &
+            arg3.IsValid &
+            arg4.IsValid &
+            arg5.IsValid &
+            arg6.IsValid &
+            arg7.IsValid &
+            arg8.IsValid &
+            arg9.IsValid &
+            arg10.IsValid &
+            arg11.IsValid &
+            arg12.IsValid &
+            arg13.IsValid &
+            arg14.IsValid &
+            arg15.IsValid &
+            arg16.IsValid)
         {
             return Validation<R, TInvalid>.Valid(
-                f!(
-                    t1!,
-                    t2!,
-                    t3!,
-                    t4!,
-                    t5!,
-                    t6!,
-                    t7!,
-                    t8!,
-                    t9!,
-                    t10!,
-                    t11!,
-                    t12!,
-                    t13!,
-                    t14!,
-                    t15!,
-                    t16!));
+                source.ValueOrDefault(
+                    arg1.ValueOrDefault,
+                    arg2.ValueOrDefault,
+                    arg3.ValueOrDefault,
+                    arg4.ValueOrDefault,
+                    arg5.ValueOrDefault,
+                    arg6.ValueOrDefault,
+                    arg7.ValueOrDefault,
+                    arg8.ValueOrDefault,
+                    arg9.ValueOrDefault,
+                    arg10.ValueOrDefault,
+                    arg11.ValueOrDefault,
+                    arg12.ValueOrDefault,
+                    arg13.ValueOrDefault,
+                    arg14.ValueOrDefault,
+                    arg15.ValueOrDefault,
+                    arg16.ValueOrDefault));
         }
 
         return Validation<R, TInvalid>.Invalid(
-            CollectErrors(
-                errors0,
-                errors1,
-                errors2,
-                errors3,
-                errors4,
-                errors5,
-                errors6,
-                errors7,
-                errors8,
-                errors9,
-                errors10,
-                errors11,
-                errors12,
-                errors13,
-                errors14,
-                errors15,
-                errors16));
+            ErrorList<TInvalid>.Collect(
+                source.Errors,
+                arg1.Errors,
+                arg2.Errors,
+                arg3.Errors,
+                arg4.Errors,
+                arg5.Errors,
+                arg6.Errors,
+                arg7.Errors,
+                arg8.Errors,
+                arg9.Errors,
+                arg10.Errors,
+                arg11.Errors,
+                arg12.Errors,
+                arg13.Errors,
+                arg14.Errors,
+                arg15.Errors,
+                arg16.Errors));
     }
 
     /// <summary>
@@ -1673,24 +1767,6 @@ public static partial class Validation
                 arg14,
                 arg15,
                 arg16);
-
-    /// <summary>
-    ///     Collects the errors of every invalid validation, in order.
-    /// </summary>
-    private static List<TInvalid> CollectErrors<TInvalid>(
-        params ReadOnlySpan<IEnumerable<TInvalid>?> errors)
-    {
-        var result = new List<TInvalid>();
-        foreach (var error in errors)
-        {
-            if (error is not null)
-            {
-                result.AddRange(error);
-            }
-        }
-
-        return result;
-    }
 
     #endregion
 

@@ -26,8 +26,8 @@ public class ParseLineItemBenchmarks
     [Params(ParseScenario.Valid, ParseScenario.ThreeInvalid)]
     public ParseScenario Scenario { get; set; }
 
-    // Both benchmarks also build the Bad Request message from the errors, like an API handler
-    // does, because FxKit collects the errors lazily and only pays for them when they're read.
+    // Every benchmark also builds the Bad Request message from the errors, like an API handler
+    // does, so we measure reading the errors too.
 
     [Benchmark(Baseline = true)]
     public string Plain() =>
@@ -38,12 +38,12 @@ public class ParseLineItemBenchmarks
     [Benchmark]
     public string FxKitApplicative() =>
         FxKitLineItemParser.Parse(request)
-            .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e.ToList()));
+            .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e));
 
     [Benchmark]
     public string FxKitApplyAll() =>
         FxKitLineItemParser.ParseAll(request)
-            .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e.ToList()));
+            .Match(Valid: static _ => "", Invalid: static e => ToBadRequestMessage(e));
 
     [GlobalSetup]
     public void Setup()
