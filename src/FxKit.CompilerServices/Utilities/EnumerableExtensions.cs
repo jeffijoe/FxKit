@@ -1,6 +1,4 @@
-﻿// ReSharper disable LoopCanBeConvertedToQuery
-
-namespace FxKit.CompilerServices.Utilities;
+﻿namespace FxKit.CompilerServices.Utilities;
 
 /// <summary>
 ///     Enumerable extensions.

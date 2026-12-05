@@ -8,10 +8,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 // ReSharper disable InvertIf
 
-// ReSharper disable ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable LoopCanBeConvertedToQuery
-
 namespace FxKit.CompilerServices.Analyzers;
 
 /// <summary>
