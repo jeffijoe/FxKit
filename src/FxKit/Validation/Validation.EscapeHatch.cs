@@ -54,7 +54,7 @@ public static partial class Validation
     ///     Thrown when the value is in a Valid state.
     /// </exception>
     [GenerateTransformer]
-    public static IEnumerable<TInvalid> UnwrapInvalid<TValid, TInvalid>(
+    public static ErrorList<TInvalid> UnwrapInvalid<TValid, TInvalid>(
         this Validation<TValid, TInvalid> source)
         where TValid : notnull
         where TInvalid : notnull
