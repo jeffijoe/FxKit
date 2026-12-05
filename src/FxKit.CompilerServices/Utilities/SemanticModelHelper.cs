@@ -1,10 +1,6 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-// ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable LoopCanBeConvertedToQuery
-// ReSharper disable ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
-
 namespace FxKit.CompilerServices.Utilities;
 
 internal static class SemanticModelHelper

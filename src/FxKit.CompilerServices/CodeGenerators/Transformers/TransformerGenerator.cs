@@ -7,9 +7,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static FxKit.CompilerServices.CodeGenerators.Transformers.Helpers;
 
-// ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable LoopCanBeConvertedToQuery
-
 namespace FxKit.CompilerServices.CodeGenerators.Transformers;
 
 [Generator]
