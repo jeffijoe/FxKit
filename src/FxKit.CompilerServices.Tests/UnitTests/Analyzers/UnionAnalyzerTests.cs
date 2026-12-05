@@ -111,6 +111,37 @@ public class UnionAnalyzerTests
     }
 
     [Test]
+    public async Task ReportsWhenConstituentDeclaresConstructor()
+    {
+        const string Source =
+            """
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                partial record Invalid
+                {
+                    public Invalid(string reason) { }
+                }
+
+                partial record Cached
+                {
+                    // Static constructors don't create instances, so they're fine.
+                    static Cached() { }
+                }
+
+                partial record Right(string Reason);
+            }
+            """;
+
+        var diagnostics = await Analyze(Source);
+        await diagnostics.VerifyDiagnostics();
+    }
+
+    [Test]
     public async Task ReportsWhenDeclaringBaseType()
     {
         const string Source =

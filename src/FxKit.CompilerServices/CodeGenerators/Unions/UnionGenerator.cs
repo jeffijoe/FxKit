@@ -75,12 +75,13 @@ public class UnionGenerator : IIncrementalGenerator
                 continue;
             }
 
-            var constructorParameters = nestedRecordDecl is { ParameterList.Parameters.Count: 0 }
-                ? EquatableArray<BasicParameter>.Empty
-                : CollectRecordConstructorParameters(
-                    nestedRecordDecl,
-                    ctx.SemanticModel,
-                    cancellationToken);
+            var constructorParameters =
+                nestedRecordDecl.ParameterList is { Parameters.Count: > 0 } parameterList
+                    ? CollectPrimaryConstructorParameters(
+                        parameterList,
+                        ctx.SemanticModel,
+                        cancellationToken)
+                    : EquatableArray<BasicParameter>.Empty;
 
             // Check if we have generic members.
             if (!hasGenericMembers)
@@ -213,27 +214,40 @@ public class UnionGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    ///     Collects the record's primary constructor parameters.
+    ///     Collects the parameters of a union member's primary constructor.
     /// </summary>
-    /// <param name="recordDeclarationSyntax"></param>
-    /// <param name="semanticModel"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    /// <exception cref="NotImplementedException"></exception>
-    private static EquatableArray<BasicParameter> CollectRecordConstructorParameters(
-        RecordDeclarationSyntax recordDeclarationSyntax,
+    /// <remarks>
+    ///     We read the parameters from syntax and only bind their types, because asking the symbol
+    ///     for its constructors makes Roslyn build every member it generates for the record, and
+    ///     the transform runs on every edit. That's why a member's parameters have to be declared
+    ///     in the same partial declaration as the union.
+    /// </remarks>
+    private static EquatableArray<BasicParameter> CollectPrimaryConstructorParameters(
+        ParameterListSyntax parameterList,
         SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
-        var symbol = semanticModel.GetDeclaredSymbol(recordDeclarationSyntax, cancellationToken);
+        using var parameters = new ImmutableArrayBuilder<BasicParameter>();
+        foreach (var parameter in parameterList.Parameters)
+        {
+            // Record parameters always have a type, so this only narrows it.
+            if (parameter.Type is not { } typeSyntax ||
+                semanticModel.GetTypeInfo(typeSyntax, cancellationToken).Type is not { } type)
+            {
+                continue;
+            }
 
-        var constructor =
-            symbol?.InstanceConstructors.FirstOrDefault(static c =>
-                c.DeclaredAccessibility == Accessibility.Public);
-        return constructor is null
-            ? EquatableArray<BasicParameter>.Empty
-            // First parameter is the type itself.
-            : constructor.Parameters.Select(BasicParameter.FromSymbol).ToEquatableArray();
+            // Binding the type syntax drops the top-level `?`, like the one in `string?`, so we
+            // read it from the syntax. Roslyn tracks this in
+            // https://github.com/dotnet/roslyn/issues/35033.
+            parameters.Add(
+                BasicParameter.FromType(
+                    type,
+                    parameter.Identifier.ValueText,
+                    isAnnotated: typeSyntax is NullableTypeSyntax));
+        }
+
+        return new EquatableArray<BasicParameter>(parameters.ToArray());
     }
 
     /// <summary>

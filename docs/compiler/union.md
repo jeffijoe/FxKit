@@ -34,3 +34,35 @@ This grants `BoxedValue` some new powers.
     StringValue: sv => $"string:{sv.Value}",
     IntValue: iv => $"int:{iv.Value}");
   ```
+
+## Member parameters
+
+A member's data has to come from a primary constructor, declared on the member inside the `[Union]` declaration. The
+generator only reads that parameter list, because looking up a member's constructors through Roslyn is slow, and the
+generator runs again on every edit.
+
+```csharp
+[Union]
+public partial record Problem
+{
+    // Good: the parameters are part of the union's declaration.
+    partial record Invalid(string Reason);
+
+    // Not supported: the analyzer reports FXKIT0011.
+    partial record Conflict
+    {
+        public Conflict(int version) { }
+    }
+
+    partial record NotFound;
+}
+
+public partial record Problem
+{
+    // Not supported: the generator doesn't see parameters declared in another partial declaration.
+    partial record NotFound(string Id);
+}
+```
+
+The analyzer only checks the `[Union]` declaration itself, so it doesn't catch the last case. You can still add
+properties and methods to a member in another partial declaration.

@@ -119,6 +119,27 @@ public class UnionGeneratorTests
     }
 
     [Test]
+    public async Task ResolvesAliasesInParameterTypes()
+    {
+        var output = Generate(
+            """
+            using FxKit.CompilerServices;
+            using Reason = System.String;
+            using Codes = System.Collections.Generic.List<int>;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                partial record Invalid(Reason Text, Codes Codes);
+                partial record None;
+            }
+            """);
+        await output.VerifyGeneratedCode();
+    }
+
+    [Test]
     public async Task SupportsNullableAnnotationsOnGenerics()
     {
         var output = Generate(
