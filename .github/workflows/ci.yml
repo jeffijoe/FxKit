@@ -64,6 +64,13 @@ jobs:
         env:
           CACHE_DIR: /tmp/fxkit_resharper_cache
 
+      # Runs even when the inspection fails, so a PR gets both results at once.
+      - name: "Check code cleanup"
+        if: success() || failure()
+        run: ./scripts/cleanup-code.sh --check
+        env:
+          CACHE_DIR: /tmp/fxkit_resharper_cache
+
   build:
     name: "Build & Test"
     runs-on: ubuntu-latest
