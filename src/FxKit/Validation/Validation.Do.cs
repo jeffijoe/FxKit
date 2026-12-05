@@ -35,7 +35,7 @@ public static partial class Validation
     /// <returns>The original validation.</returns>
     public static Validation<TValid, TInvalid> DoInvalid<TValid, TInvalid>(
         this Validation<TValid, TInvalid> source,
-        Action<IEnumerable<TInvalid>> callback)
+        Action<ErrorList<TInvalid>> callback)
         where TValid : notnull
         where TInvalid : notnull
     {
@@ -81,7 +81,7 @@ public static partial class Validation
     /// <returns>The original validation.</returns>
     public static async Task<Validation<TValid, TInvalid>> DoInvalidAsync<TValid, TInvalid>(
         this Validation<TValid, TInvalid> source,
-        Func<IEnumerable<TInvalid>, Task> callback)
+        Func<ErrorList<TInvalid>, Task> callback)
         where TValid : notnull
         where TInvalid : notnull
     {

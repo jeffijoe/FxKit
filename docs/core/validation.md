@@ -74,3 +74,6 @@ if (personValidation.TryGet(out var person, out var errors))
     // ...
 }
 ```
+
+The errors are an `ErrorList<E>`, in the order they were collected. It's an `IReadOnlyList<E>`, so you can pass it
+anywhere a list goes, and it's empty when the validation is valid. Reading it with `foreach` doesn't allocate.
