@@ -32,14 +32,15 @@ public abstract partial record Option<T>
 
     public sealed partial record None : Option<T>
     {
+        private static readonly Option<T> __sharedInstance = new None();
+
         /// <summary>
         ///     The same as "new None" but the return type is that of the base type.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [ExcludeFromCodeCoverage]
         [DebuggerHidden]
-        public static Option<T> Of() =>
-            new None();
+        public static Option<T> Of() => __sharedInstance;
 
         /// <summary>
         ///     A Func variant for 'Of'
