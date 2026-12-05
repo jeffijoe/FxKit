@@ -75,5 +75,42 @@ public static partial class Result
                 : Result<UU, E>.Err(selErr)
             : Result<UU, E>.Err(srcErr);
 
+    /// <summary>
+    ///     LINQ Extension Method for binding a <c>Task</c> of <c>Result</c> to a synchronous <c>Result</c>.
+    /// </summary>
+    /// <remarks>
+    ///     This lets a query mix async and sync steps without lifting the sync ones with
+    ///     <c>ToTask()</c>, which saves a task per step. For example:
+    ///     <code>
+    ///         from report in repository.GetAsync(id)
+    ///         from _ in report.Submit(now)
+    ///         select report;
+    ///     </code>
+    /// </remarks>
+    public static async Task<Result<U, E>> SelectMany<T, U, E>(
+        this Task<Result<T, E>> source,
+        Func<T, Result<U, E>> selector)
+        where T : notnull
+        where U : notnull
+        where E : notnull
+        => (await source.ConfigureAwait(false)).TryGet(out var ok, out var err)
+            ? selector(ok)
+            : Result<U, E>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Result{U,E}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Task<Result<T, E>> source,
+        Func<T, Result<U, E>> selector,
+        Func<T, U, UU> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => (await source.ConfigureAwait(false)).TryGet(out var srcOk, out var srcErr)
+            ? selector(srcOk).TryGet(out var selOk, out var selErr)
+                ? project(srcOk, selOk)
+                : Result<UU, E>.Err(selErr)
+            : Result<UU, E>.Err(srcErr);
+
     #endregion
 }

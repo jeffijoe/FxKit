@@ -26,18 +26,18 @@ namespace Monads
         /// <summary>
         ///     <c>Task</c> of <c>Result</c> Transformer Method for <c>Map</c>.
         /// </summary>
-        public static Task<Result<TNewOk, TErr>> MapT<TOk, TErr, TNewOk>(this Task<Result<TOk, TErr>> source, Func<TOk, TNewOk> selector)
-            where TOk : notnull where TErr : notnull where TNewOk : notnull => source.Map(inner => inner.Map(selector));
+        public static async Task<Result<TNewOk, TErr>> MapT<TOk, TErr, TNewOk>(this Task<Result<TOk, TErr>> source, Func<TOk, TNewOk> selector)
+            where TOk : notnull where TErr : notnull where TNewOk : notnull => (await source.ConfigureAwait(false)).Map(selector);
         /// <summary>
         ///     <c>Task</c> of <c>Result</c> Transformer Method for <c>Unwrap</c>.
         /// </summary>
-        public static Task<TOk> UnwrapT<TOk, TErr>(this Task<Result<TOk, TErr>> source)
-            where TOk : notnull where TErr : notnull => source.Map(inner => inner.Unwrap());
+        public static async Task<TOk> UnwrapT<TOk, TErr>(this Task<Result<TOk, TErr>> source)
+            where TOk : notnull where TErr : notnull => (await source.ConfigureAwait(false)).Unwrap();
         /// <summary>
         ///     <c>Task</c> of <c>Result</c> Transformer Method for <c>FlatMapAsync</c>.
         /// </summary>
-        public static Task<Result<TNewOk, TErr>> FlatMapAsyncT<TOk, TErr, TNewOk>(this Task<Result<TOk, TErr>> source, Func<TOk, Task<Result<TNewOk, TErr>>> selector)
-            where TOk : notnull where TErr : notnull where TNewOk : notnull => source.Map(inner => inner.FlatMapAsync(selector)).Unwrap();
+        public static async Task<Result<TNewOk, TErr>> FlatMapAsyncT<TOk, TErr, TNewOk>(this Task<Result<TOk, TErr>> source, Func<TOk, Task<Result<TNewOk, TErr>>> selector)
+            where TOk : notnull where TErr : notnull where TNewOk : notnull => await (await source.ConfigureAwait(false)).FlatMapAsync(selector).ConfigureAwait(false);
         /// <summary>
         ///     <c>IEnumerable</c> of <c>Result</c> Transformer Method for <c>Map</c>.
         /// </summary>
@@ -91,8 +91,8 @@ namespace Monads
         /// <summary>
         ///     <c>Task</c> of <c>Validation</c> Transformer Method for <c>Map</c>.
         /// </summary>
-        public static Task<Validation<TNewValid, TInvalid>> MapT<TValid, TInvalid, TNewValid>(this Task<Validation<TValid, TInvalid>> source, Func<TValid, TNewValid> selector)
-            where TValid : notnull where TInvalid : notnull where TNewValid : notnull => source.Map(inner => inner.Map(selector));
+        public static async Task<Validation<TNewValid, TInvalid>> MapT<TValid, TInvalid, TNewValid>(this Task<Validation<TValid, TInvalid>> source, Func<TValid, TNewValid> selector)
+            where TValid : notnull where TInvalid : notnull where TNewValid : notnull => (await source.ConfigureAwait(false)).Map(selector);
         /// <summary>
         ///     <c>IEnumerable</c> of <c>Validation</c> Transformer Method for <c>Map</c>.
         /// </summary>

@@ -34,7 +34,12 @@ internal static class TransformerClassBuilder
         {
             cancellationToken.ThrowIfCancellationRequested();
             var returnType = methodDescriptor.ReturnType.ToGenericNameSyntax();
-            var modifiers = TokenList(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword));
+            var modifiers = IsTaskTransformer(methodDescriptor)
+                ? TokenList(
+                    Token(SyntaxKind.PublicKeyword),
+                    Token(SyntaxKind.StaticKeyword),
+                    Token(SyntaxKind.AsyncKeyword))
+                : TokenList(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword));
             var typeParameters = TypeParameterList(
                 SeparatedList(methodDescriptor.TypeParameterNames.Select(static t => TypeParameter(t))));
 
@@ -116,18 +121,48 @@ internal static class TransformerClassBuilder
     private static ArrowExpressionClauseSyntax ComputeTransformerExpressionBody(
         FunctorTransformerMethodDescriptor method)
     {
+        var innerInvocation = InvocationExpression(
+                MemberAccessExpression(
+                    SyntaxKind.SimpleMemberAccessExpression,
+                    IdentifierName(InnerFunctorName),
+                    IdentifierName(method.InnerMethodName)))
+            .WithArgumentList(
+                ArgumentList(
+                    SeparatedList(method.Parameters.Select(x => Argument(IdentifierName(x.Name))))));
+
+        // For `Task`, we await the source directly instead of going through `Map`, because
+        // `Map` needs a closure and a delegate for every call, and flattening with `Unwrap`
+        // adds a proxy task on top. For example, `MapErrT` becomes:
+        //
+        //   async Task<Result<TOk, TNewErr>> MapErrT(...) =>
+        //       (await source.ConfigureAwait(false)).MapErr(selector);
+        //
+        // and `MapAsyncT` becomes:
+        //
+        //   async Task<Result<TNewOk, TErr>> MapAsyncT(...) =>
+        //       await (await source.ConfigureAwait(false)).MapAsync(selector).ConfigureAwait(false);
+        //
+        // Like the rest of FxKit, we don't resume on the caller's context. That means the
+        // caller's selector does **not** run on, for example, a UI thread.
+        if (IsTaskTransformer(method))
+        {
+            var awaitedSource = ParenthesizedExpression(
+                AwaitExpression(ConfigureAwaitFalse(IdentifierName(ThisParameterName))));
+            var invocation = innerInvocation.WithExpression(
+                MemberAccessExpression(
+                    SyntaxKind.SimpleMemberAccessExpression,
+                    awaitedSource,
+                    IdentifierName(method.InnerMethodName)));
+
+            return ArrowExpressionClause(
+                method.RequiresFlattening
+                    ? AwaitExpression(ConfigureAwaitFalse(invocation))
+                    : invocation);
+        }
+
         var innerLambdaExpression =
             SimpleLambdaExpression(Parameter(Identifier(InnerFunctorName)))
-                .WithExpressionBody(
-                    InvocationExpression(
-                            MemberAccessExpression(
-                                SyntaxKind.SimpleMemberAccessExpression,
-                                IdentifierName(InnerFunctorName),
-                                IdentifierName(method.InnerMethodName)))
-                        .WithArgumentList(
-                            ArgumentList(
-                                SeparatedList(
-                                    method.Parameters.Select(x => Argument(IdentifierName(x.Name)))))));
+                .WithExpressionBody(innerInvocation);
 
         var bodyExpression = InvocationExpression(
                 MemberAccessExpression(
@@ -147,6 +182,26 @@ internal static class TransformerClassBuilder
 
         return ArrowExpressionClause(bodyExpression);
     }
+
+    /// <summary>
+    ///     Wraps the expression as <c>expression.ConfigureAwait(false)</c>.
+    /// </summary>
+    private static InvocationExpressionSyntax ConfigureAwaitFalse(ExpressionSyntax expression) =>
+        InvocationExpression(
+                MemberAccessExpression(
+                    SyntaxKind.SimpleMemberAccessExpression,
+                    expression,
+                    IdentifierName("ConfigureAwait")))
+            .WithArgumentList(
+                ArgumentList(
+                    SingletonSeparatedList(
+                        Argument(LiteralExpression(SyntaxKind.FalseLiteralExpression)))));
+
+    /// <summary>
+    ///     Whether the outer functor is <c>Task</c>, so the transformer can be an <c>async</c> method.
+    /// </summary>
+    private static bool IsTaskTransformer(FunctorTransformerMethodDescriptor method) =>
+        method.OuterFunctorName == CSharpTaskMonad;
 
     /// <summary>
     ///     Creates the XML Documentation Comment for the Transformer Method.

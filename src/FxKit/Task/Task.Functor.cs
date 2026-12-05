@@ -16,7 +16,7 @@ public static partial class TaskExtensions
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task<R> Map<T, R>(this Task<T> source, Func<T, R> selector) =>
-        selector(await source);
+        selector(await source.ConfigureAwait(false));
 
     /// <summary>
     ///     Maps a task's result to another value and returns a task for it.
@@ -29,7 +29,7 @@ public static partial class TaskExtensions
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async ValueTask<R> Map<T, R>(this ValueTask<T> source, Func<T, R> selector) =>
-        selector(await source);
+        selector(await source.ConfigureAwait(false));
 
     /// <summary>
     ///     Maps a result-less task's completion to a value and returns a task for it.
@@ -42,7 +42,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async Task<R> Map<R>(this Task source, Func<R> selector)
     {
-        await source;
+        await source.ConfigureAwait(false);
         return selector();
     }
 
@@ -57,7 +57,7 @@ public static partial class TaskExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static async ValueTask<R> Map<R>(this ValueTask source, Func<R> selector)
     {
-        await source;
+        await source.ConfigureAwait(false);
         return selector();
     }
 }

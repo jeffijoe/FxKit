@@ -51,7 +51,8 @@ public static partial class Validation
         where TNewValid : notnull
         where TInvalid : notnull
         => source.Match(
-            Valid: async v => Validation<TNewValid, TInvalid>.Valid(await selector(v)),
+            Valid: async v =>
+                Validation<TNewValid, TInvalid>.Valid(await selector(v).ConfigureAwait(false)),
             Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs).ToTask());
 
     /// <summary>
@@ -112,7 +113,7 @@ public static partial class Validation
         [DebuggerHidden]
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         async Task<Validation<TValid, TNewInvalid>> OnErr(IEnumerable<TInvalid> e) =>
-            Validation<TValid, TNewInvalid>.Invalid(await selector(e));
+            Validation<TValid, TNewInvalid>.Invalid(await selector(e).ConfigureAwait(false));
     }
 
     // These mapping methods are only available on `Validation.Valid<T>` and are here

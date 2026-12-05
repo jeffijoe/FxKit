@@ -25,6 +25,6 @@ public static partial class TaskExtensions
         Func<T, Task<R>> selector)
     {
         var tasks = source.Select(selector);
-        return await Task.WhenAll(tasks);
+        return await Task.WhenAll(tasks).ConfigureAwait(false);
     }
 }
