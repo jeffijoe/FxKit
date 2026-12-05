@@ -25,7 +25,8 @@ This grants `BoxedValue` some new powers.
   // Compiles
   var value = true ? BoxedValue.StringValue.Of("One") : BoxedValue.IntValue.Of(2);
   ```
-* `BoxedValue.[Member].λ`: A `Func` version of the above, see [the `[Lambda]` generator](/compiler/lambda).
+* `BoxedValue.[Member].λ`: A `Func` version of the above, for members with up to 16 parameters, see
+  [the `[Lambda]` generator](/compiler/lambda).
 * `BoxedValue.Match`: A function for exhaustive matching on the union's members,
   see [the `[EnumMatch]` generator](/compiler/enum-match).
   ```csharp
