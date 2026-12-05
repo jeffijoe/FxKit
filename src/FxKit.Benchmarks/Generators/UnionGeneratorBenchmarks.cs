@@ -22,6 +22,9 @@ public class UnionGeneratorBenchmarks
     private SyntaxTree[]      trees               = null!;
     private SyntaxTree        unrelatedTree       = null!;
     private SyntaxTree        editedUnrelatedTree = null!;
+    private SyntaxTree        addedTypeTree       = null!;
+    private SyntaxTree        unionTree           = null!;
+    private SyntaxTree        editedUnionTree     = null!;
     private CSharpCompilation compilation         = null!;
     private GeneratorDriver   warmDriver          = null!;
 
@@ -36,12 +39,26 @@ public class UnionGeneratorBenchmarks
     public GeneratorDriver FirstRun() => CreateDriver().RunGenerators(CreateCompilation());
 
     /// <summary>
-    ///     A run after editing a file that has no unions. The transform runs again for every union,
-    ///     but nothing gets generated again because the output is the same.
+    ///     A run after adding a field to a file that has no unions.
     /// </summary>
     [Benchmark]
     public GeneratorDriver EditUnrelatedFile() =>
         warmDriver.RunGenerators(compilation.ReplaceSyntaxTree(unrelatedTree, editedUnrelatedTree));
+
+    /// <summary>
+    ///     A run after adding a class to a file that has no unions, which can change which type a
+    ///     name refers to.
+    /// </summary>
+    [Benchmark]
+    public GeneratorDriver AddTypeToUnrelatedFile() =>
+        warmDriver.RunGenerators(compilation.ReplaceSyntaxTree(unrelatedTree, addedTypeTree));
+
+    /// <summary>
+    ///     A run after editing 1 union's file.
+    /// </summary>
+    [Benchmark]
+    public GeneratorDriver EditUnionFile() =>
+        warmDriver.RunGenerators(compilation.ReplaceSyntaxTree(unionTree, editedUnionTree));
 
     [GlobalSetup]
     public void Setup()
@@ -73,7 +90,18 @@ public class UnionGeneratorBenchmarks
             text: "public class Unrelated { public int Edited; }",
             path: "Unrelated.cs");
 
-        trees = [.. unionTrees, unrelatedTree];
+        addedTypeTree = CSharpSyntaxTree.ParseText(
+            text: "public class Unrelated { } public class Added { }",
+            path: "Unrelated.cs");
+
+        var unionTreeArray = unionTrees.ToArray();
+        unionTree = unionTreeArray[0];
+        editedUnionTree = CSharpSyntaxTree.ParseText(
+            text: unionTree.ToString()
+                .Replace("partial record Gone;", "partial record Gone; partial record Expired;"),
+            path: unionTree.FilePath);
+
+        trees = [.. unionTreeArray, unrelatedTree];
         compilation = CreateCompilation();
         warmDriver = CreateDriver().RunGenerators(compilation);
 
