@@ -24,9 +24,9 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: v => Validation<TNewValid, TInvalid>.Valid(selector(v)),
-            Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs));
+        => source.TryGet(out var valid, out var errors)
+            ? Validation<TNewValid, TInvalid>.Valid(selector(valid))
+            : Validation<TNewValid, TInvalid>.Invalid(errors);
 
     /// <summary>
     ///     Asynchronously maps the Valid value using the given <paramref name="selector" />.
@@ -50,10 +50,16 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: async v =>
-                Validation<TNewValid, TInvalid>.Valid(await selector(v).ConfigureAwait(false)),
-            Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs).ToTask());
+    {
+        return source.TryGet(out var valid, out var errors)
+            ? OnValid(valid, selector)
+            : Task.FromResult(Validation<TNewValid, TInvalid>.Invalid(errors));
+
+        static async Task<Validation<TNewValid, TInvalid>> OnValid(
+            TValid valid,
+            Func<TValid, Task<TNewValid>> selector) =>
+            Validation<TNewValid, TInvalid>.Valid(await selector(valid).ConfigureAwait(false));
+    }
 
     /// <summary>
     ///     Maps the source's Err value to another one in case the Validation is in an Invalid state.
@@ -73,19 +79,9 @@ public static partial class Validation
         where TValid : notnull
         where TInvalid : notnull
         where TNewInvalid : notnull
-    {
-        return source.Match(
-            Validation<TValid, TNewInvalid>.Valid,
-            OnErr);
-
-        [DebuggerHidden]
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        Validation<TValid, TNewInvalid> OnErr(IEnumerable<TInvalid> e) =>
-            Validation<TValid, TNewInvalid>.Invalid(
-                e.Aggregate(
-                    Enumerable.Empty<TNewInvalid>(),
-                    (errors, err) => errors.Append(selector(err))));
-    }
+        => source.TryGet(out var valid, out var errors)
+            ? Validation<TValid, TNewInvalid>.Valid(valid)
+            : Validation<TValid, TNewInvalid>.Invalid(MapErrors(errors, selector));
 
     /// <summary>
     ///     Maps the source's Err value to another one in case the Validation is in an Invalid state.
@@ -106,18 +102,16 @@ public static partial class Validation
         where TInvalid : notnull
         where TNewInvalid : notnull
     {
-        return source.Match(
-            t => Validation<TValid, TNewInvalid>.Valid(t).ToTask(),
-            OnErr);
+        return source.TryGet(out var valid, out var errors)
+            ? Task.FromResult(Validation<TValid, TNewInvalid>.Valid(valid))
+            : OnInvalid(errors, selector);
 
         [DebuggerHidden]
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        async Task<Validation<TValid, TNewInvalid>> OnErr(IEnumerable<TInvalid> e) =>
-            Validation<TValid, TNewInvalid>.Invalid(await selector(e).ConfigureAwait(false));
+        static async Task<Validation<TValid, TNewInvalid>> OnInvalid(
+            IEnumerable<TInvalid> errors,
+            Func<IEnumerable<TInvalid>, Task<IEnumerable<TNewInvalid>>> selector) =>
+            Validation<TValid, TNewInvalid>.Invalid(await selector(errors).ConfigureAwait(false));
     }
-
-    // These mapping methods are only available on `Validation.Valid<T>` and are here
-    // for type inference purposes with the Valid-side `Apply` methods.
 
     #region Valid-Side Map
 
@@ -156,4 +150,41 @@ public static partial class Validation
         source.Map(selector);
 
     #endregion
+
+    // These mapping methods are only available on `Validation.Valid<T>` and are here
+    // for type inference purposes with the Valid-side `Apply` methods.
+
+    /// <summary>
+    ///     Maps every error with the selector, in order.
+    /// </summary>
+    /// <remarks>
+    ///     We map into an array or a list right away, so reading the errors later doesn't walk a
+    ///     chain of lazy iterators. That also means the selector runs once per error, when
+    ///     <c>MapInvalid</c> is called, and not again every time the errors are read.
+    /// </remarks>
+    private static IEnumerable<TNewInvalid> MapErrors<TInvalid, TNewInvalid>(
+        IEnumerable<TInvalid> errors,
+        Func<TInvalid, TNewInvalid> selector)
+    {
+        if (errors is TInvalid[] array)
+        {
+            var mapped = new TNewInvalid[array.Length];
+            for (var i = 0; i < array.Length; i++)
+            {
+                mapped[i] = selector(array[i]);
+            }
+
+            return mapped;
+        }
+
+        var list = errors.TryGetNonEnumeratedCount(out var count)
+            ? new List<TNewInvalid>(count)
+            : [];
+        foreach (var error in errors)
+        {
+            list.Add(selector(error));
+        }
+
+        return list;
+    }
 }
