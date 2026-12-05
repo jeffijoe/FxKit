@@ -328,6 +328,36 @@ public class UnionGeneratorTests
         await generated.VerifyGeneratedCode();
     }
 
+    [Test]
+    public void IgnoresAttributesOnAnotherPartialDeclarationInTheSameFile()
+    {
+        const string Source =
+            """
+            using System;
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                partial record Denied;
+            }
+
+            [Obsolete]
+            public partial record Problem
+            {
+                public int Code => 1;
+            }
+            """;
+
+        // Both declarations are candidates, since each has an attribute, and the symbol has the
+        // attributes of both. Only the first one should count as the union declaration, so the
+        // output is the same as without the second declaration's attribute. If both counted, the
+        // generator would add `Problem.g.cs` twice, and Roslyn would drop all of its output.
+        Generate(Source).Should().Be(Generate(Source.Replace("[Obsolete]", "")));
+    }
+
     private static string Generate(string source) =>
         CodeGeneratorTestUtil.GetGeneratedOutput(new UnionGenerator(), source);
 }
