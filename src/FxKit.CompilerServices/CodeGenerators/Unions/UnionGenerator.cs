@@ -15,19 +15,58 @@ namespace FxKit.CompilerServices.CodeGenerators.Unions;
 public class UnionGenerator : IIncrementalGenerator
 {
     /// <summary>
+    ///     The namespace of the Union attribute.
+    /// </summary>
+    public const string UnionAttrNamespace = "FxKit.CompilerServices";
+
+    /// <summary>
+    ///     The type name of the Union attribute.
+    /// </summary>
+    public const string UnionAttrTypeName = "UnionAttribute";
+
+    /// <summary>
     ///     The fully qualified name of the Union attribute.
     /// </summary>
-    public const string UnionAttrName = "FxKit.CompilerServices.UnionAttribute";
+    public const string UnionAttrName = UnionAttrNamespace + "." + UnionAttrTypeName;
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        // Transform unions to generate.
-        var unionsToGenerate =
-            context.SyntaxProvider.ForAttributeWithMetadataName(
-                fullyQualifiedMetadataName: UnionAttrName,
-                predicate: static (node, _) => IsSyntaxTargetForGeneration(node),
-                transform: static (ctx, ct) => TransformUnionGeneration(ctx, ct));
+        // Records that might be unions. We only return the node, so for a file that didn't
+        // change, Roslyn gets the same node and skips the steps after this one.
+        var candidates = context.SyntaxProvider.CreateSyntaxProvider(
+            predicate: static (node, _) => IsSyntaxTargetForGeneration(node),
+            transform: static (ctx, _) => Unsafe.As<RecordDeclarationSyntax>(ctx.Node));
+
+        // A fingerprint of everything outside a union's own file that its transform reads. The
+        // transform never uses it; it only decides when the transform has to run again.
+        var declarations = context.SyntaxProvider.CreateSyntaxProvider(
+                predicate: static (node, _) => node is CompilationUnitSyntax,
+                transform: static (ctx, _) => Unsafe.As<CompilationUnitSyntax>(ctx.Node))
+            .Select(static (root, ct) => DeclarationFingerprint.From(root, ct))
+            .Collect();
+
+        // The compilation options, the assembly name and the references, which can also change
+        // which type a name refers to.
+        var compilationFingerprint = context.CompilationProvider.Select(static (compilation, _) =>
+            new CompilationFingerprint(compilation));
+
+        var dependencies = declarations
+            .Combine(compilationFingerprint)
+            .Select(static (tuple, _) => new DependencyFingerprint(
+                Declarations: new EquatableArray<DeclarationFingerprint>(tuple.Left.ToArray()),
+                Compilation: tuple.Right));
+
+        var compilation =
+            context.CompilationProvider.Select(static (compilation, _) =>
+                new WeakCompilation(compilation));
+
+        var unionsToGenerate = candidates
+            .Combine(dependencies)
+            .Combine(compilation)
+            .WithComparer(IgnoreCompilationComparer.Instance)
+            .Select(static (input, ct) => Transform(input.Item1.Item1, input.Item2.Get(), ct))
+            .WithTrackingName("UnionTransform");
 
         // Generate source.
         context.RegisterSourceOutput(
@@ -36,18 +75,93 @@ public class UnionGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    ///     Transforms the context into a union to generate.
+    ///     Whether this one declaration might give the record's instances state.
     /// </summary>
-    /// <param name="ctx"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    private static UnionGeneration? TransformUnionGeneration(
-        GeneratorAttributeSyntaxContext ctx,
+    internal static bool DeclarationHasState(RecordDeclarationSyntax declaration)
+    {
+        // Primary constructor parameters become properties with backing fields.
+        if (declaration.ParameterList is { Parameters.Count: > 0 })
+        {
+            return true;
+        }
+
+        foreach (var member in declaration.Members)
+        {
+            if (!IsStateless(member))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Binds the candidate, and transforms it when it has FxKit's union attribute.
+    /// </summary>
+    private static UnionGeneration? Transform(
+        RecordDeclarationSyntax recordDeclaration,
+        Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var recordDeclaration = Unsafe.As<RecordDeclarationSyntax>(ctx.TargetNode);
-        var recordSymbol = Unsafe.As<INamedTypeSymbol>(ctx.TargetSymbol);
+        var semanticModel = compilation.GetSemanticModel(recordDeclaration.SyntaxTree);
+        var recordSymbol = semanticModel.GetDeclaredSymbol(recordDeclaration, cancellationToken);
+        if (recordSymbol is null ||
+            !IsUnionDeclaration(recordDeclaration, recordSymbol, cancellationToken))
+        {
+            return null;
+        }
 
+        return TransformUnionGeneration(
+            recordDeclaration,
+            recordSymbol,
+            semanticModel,
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     Whether this is the declaration with the union attribute, which is the one that
+    ///     declares the union's members. Members in other partial declarations aren't part of
+    ///     the union.
+    /// </summary>
+    private static bool IsUnionDeclaration(
+        RecordDeclarationSyntax recordDeclaration,
+        INamedTypeSymbol recordSymbol,
+        CancellationToken cancellationToken)
+    {
+        foreach (var attribute in recordSymbol.GetAttributes())
+        {
+            // The symbol has the attributes of every partial declaration, so we only count the
+            // ones on the declaration being checked.
+            if (attribute.ApplicationSyntaxReference is { } reference &&
+                reference.SyntaxTree == recordDeclaration.SyntaxTree &&
+                IsUnionAttribute(attribute.AttributeClass) &&
+                reference.GetSyntax(cancellationToken).Parent?.Parent == recordDeclaration)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Whether the class is the union attribute. A nested or generic class with the same name
+    ///     doesn't count.
+    /// </summary>
+    private static bool IsUnionAttribute(INamedTypeSymbol? attributeClass) =>
+        attributeClass is { Arity: 0, ContainingType: null, MetadataName: UnionAttrTypeName } &&
+        attributeClass.ContainingNamespace?.ToDisplayString() == UnionAttrNamespace;
+
+    /// <summary>
+    ///     Transforms the context into a union to generate.
+    /// </summary>
+    private static UnionGeneration? TransformUnionGeneration(
+        RecordDeclarationSyntax recordDeclaration,
+        INamedTypeSymbol recordSymbol,
+        SemanticModel semanticModel,
+        CancellationToken cancellationToken)
+    {
         // Check that the record does not declare a base type.
         // The fastest way to do this is to check if there are any nodes in the base type list,
         // it is not 100% accurate however it is fast to check.
@@ -79,7 +193,7 @@ public class UnionGenerator : IIncrementalGenerator
                 nestedRecordDecl.ParameterList is { Parameters.Count: > 0 } parameterList
                     ? CollectPrimaryConstructorParameters(
                         parameterList,
-                        ctx.SemanticModel,
+                        semanticModel,
                         cancellationToken)
                     : EquatableArray<BasicParameter>.Empty;
 
@@ -126,8 +240,9 @@ public class UnionGenerator : IIncrementalGenerator
     /// </summary>
     /// <remarks>
     ///     We only read syntax, because asking the symbol for its members makes Roslyn build all of
-    ///     them, including the ones it generates for records, and the transform runs on every edit.
-    ///     For example, that alone made a project with 300 unions take twice as long per edit.
+    ///     them, including the ones it generates for records, and the transform runs again whenever
+    ///     a declaration changes. For example, that alone made a project with 300 unions take twice
+    ///     as long per run.
     ///     <para />
     ///     We err on the side of "has state": anything we don't recognize as stateless counts.
     /// </remarks>
@@ -141,18 +256,9 @@ public class UnionGenerator : IIncrementalGenerator
                 return true;
             }
 
-            // Primary constructor parameters become properties with backing fields.
-            if (declaration.ParameterList is { Parameters.Count: > 0 })
+            if (DeclarationHasState(declaration))
             {
                 return true;
-            }
-
-            foreach (var member in declaration.Members)
-            {
-                if (!IsStateless(member))
-                {
-                    return true;
-                }
             }
         }
 
@@ -219,8 +325,8 @@ public class UnionGenerator : IIncrementalGenerator
     /// <remarks>
     ///     We read the parameters from syntax and only bind their types, because asking the symbol
     ///     for its constructors makes Roslyn build every member it generates for the record, and
-    ///     the transform runs on every edit. That's why a member's parameters have to be declared
-    ///     in the same partial declaration as the union.
+    ///     the transform runs again whenever a declaration changes. That's why a member's parameters
+    ///     have to be declared in the same partial declaration as the union.
     /// </remarks>
     private static EquatableArray<BasicParameter> CollectPrimaryConstructorParameters(
         ParameterListSyntax parameterList,
@@ -260,6 +366,8 @@ public class UnionGenerator : IIncrementalGenerator
     {
         if (node is not RecordDeclarationSyntax
             {
+                // A union needs the attribute.
+                AttributeLists.Count: > 0,
                 // Less than or exactly 2 modifiers (access + partial).
                 Modifiers.Count: <= 2
             } recordDecl)

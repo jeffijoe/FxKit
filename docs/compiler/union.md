@@ -39,7 +39,7 @@ This grants `BoxedValue` some new powers.
 
 A member's data has to come from a primary constructor, declared on the member inside the `[Union]` declaration. The
 generator only reads that parameter list, because looking up a member's constructors through Roslyn is slow, and the
-generator runs again on every edit.
+generator runs again whenever a declaration changes.
 
 ```csharp
 [Union]
