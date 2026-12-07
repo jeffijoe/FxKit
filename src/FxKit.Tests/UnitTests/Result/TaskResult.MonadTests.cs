@@ -103,4 +103,45 @@ public class TaskResultMonadTests
 
         await resThree.Should().BeErr("E1");
     }
+
+    [Test]
+    public async Task SelectMany_WhenSourceIsSyncResult_FlatMapsCorrectly()
+    {
+        var ok = Result<int, string>.Ok(4);
+        var err = Result<int, string>.Err("E");
+
+        await ok.SelectMany(x => Result<int, string>.Ok(x + 1).ToTask()).Should().BeOk(5);
+        await ok.SelectMany(_ => Result<int, string>.Err("Sel").ToTask()).Should().BeErr("Sel");
+        await err.SelectMany(x => Result<int, string>.Ok(x + 1).ToTask()).Should().BeErr("E");
+    }
+
+    [Test]
+    public async Task SelectMany_WithProjection_WhenSourceIsSyncResult_FlatMapsCorrectly()
+    {
+        var okOne = Result<int, string>.Ok(4);
+        var errOne = Result<int, string>.Err("E1");
+
+        // A query that starts with sync steps and continues with an async one.
+        var resOne =
+            from a in okOne
+            from b in Result<int, string>.Ok(a * 2)
+            from c in Result<int, string>.Ok(b + 1).ToTask()
+            select a + b + c;
+
+        await resOne.Should().BeOk(4 + 8 + 9);
+
+        var resTwo =
+            from a in okOne
+            from b in Result<int, string>.Err("E2").ToTask()
+            select a + b;
+
+        await resTwo.Should().BeErr("E2");
+
+        var resThree =
+            from a in errOne
+            from b in Result<int, string>.Err("E2").ToTask()
+            select a + b;
+
+        await resThree.Should().BeErr("E1");
+    }
 }

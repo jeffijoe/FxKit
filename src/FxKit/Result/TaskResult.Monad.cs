@@ -112,5 +112,48 @@ public static partial class Result
                 : Result<UU, E>.Err(selErr)
             : Result<UU, E>.Err(srcErr);
 
+    /// <summary>
+    ///     LINQ Extension Method for binding a synchronous <c>Result</c> to a <c>Task</c> of <c>Result</c>.
+    /// </summary>
+    /// <remarks>
+    ///     This lets a query start with a sync step and continue with an async one, without lifting
+    ///     the sync step with <c>ToTask()</c>. For example, given these methods:
+    ///     <code><![CDATA[
+    ///         Result<Report, ReportError> Validate(ReportDraft draft);
+    ///         Task<Result<Report, ReportError>> SaveAsync(Report report);
+    ///     ]]></code>
+    ///     A query can call <c>Validate</c> first and await <c>SaveAsync</c> after it:
+    ///     <code><![CDATA[
+    ///         Task<Result<Report, ReportError>> saved =
+    ///             from report in Validate(draft)
+    ///             from stored in SaveAsync(report)
+    ///             select stored;
+    ///     ]]></code>
+    /// </remarks>
+    public static async Task<Result<U, E>> SelectMany<T, U, E>(
+        this Result<T, E> source,
+        Func<T, Task<Result<U, E>>> selector)
+        where T : notnull
+        where U : notnull
+        where E : notnull
+        => source.TryGet(out var ok, out var err)
+            ? await selector(ok).ConfigureAwait(false)
+            : Result<U, E>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{T,U,E}(Result{T,E},Func{T,Task{Result{U,E}}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Result<T, E> source,
+        Func<T, Task<Result<U, E>>> selector,
+        Func<T, U, UU> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => source.TryGet(out var srcOk, out var srcErr)
+            ? (await selector(srcOk).ConfigureAwait(false)).TryGet(out var selOk, out var selErr)
+                ? project(srcOk, selOk)
+                : Result<UU, E>.Err(selErr)
+            : Result<UU, E>.Err(srcErr);
+
     #endregion
 }
