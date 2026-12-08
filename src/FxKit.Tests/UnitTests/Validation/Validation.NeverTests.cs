@@ -3,12 +3,12 @@ using FxKit.Testing.FluentAssertions;
 
 namespace FxKit.Tests.UnitTests.Validation;
 
-public class ValidationInfallibleTests
+public class ValidationNeverTests
 {
     [Test]
     public void ImplicitConversion_WidensTheErrorType()
     {
-        Validation<int, string> valid = Validation<int, Infallible>.Valid(5);
+        Validation<int, string> valid = Validation<int, Never>.Valid(5);
 
         valid.Should().BeValid(5);
     }
@@ -16,6 +16,6 @@ public class ValidationInfallibleTests
     [Test]
     public void IntoValid_ReturnsTheValue()
     {
-        Validation<int, Infallible>.Valid(5).IntoValid().Should().Be(5);
+        Validation<int, Never>.Valid(5).IntoValid().Should().Be(5);
     }
 }

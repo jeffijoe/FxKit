@@ -164,7 +164,7 @@ public static partial class Result
     /// </remarks>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Task<Result<T, E>> source,
-        Func<T, Task<Result<U, Infallible>>> selector)
+        Func<T, Task<Result<U, Never>>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -172,10 +172,10 @@ public static partial class Result
             ? (await selector(ok).ConfigureAwait(false)).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Task{Result{U,Infallible}}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Task{Result{U,Never}}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Task<Result<T, E>> source,
-        Func<T, Task<Result<U, Infallible>>> selector,
+        Func<T, Task<Result<U, Never>>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull
@@ -191,7 +191,7 @@ public static partial class Result
     /// </summary>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Task<Result<T, E>> source,
-        Func<T, Result<U, Infallible>> selector)
+        Func<T, Result<U, Never>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -199,10 +199,10 @@ public static partial class Result
             ? selector(ok).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Result{U,Infallible}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Result{U,Never}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Task<Result<T, E>> source,
-        Func<T, Result<U, Infallible>> selector,
+        Func<T, Result<U, Never>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull
@@ -218,7 +218,7 @@ public static partial class Result
     /// </summary>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Result<T, E> source,
-        Func<T, Task<Result<U, Infallible>>> selector)
+        Func<T, Task<Result<U, Never>>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -226,10 +226,10 @@ public static partial class Result
             ? (await selector(ok).ConfigureAwait(false)).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Result{T,E},Func{T,Task{Result{U,Infallible}}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Result{T,E},Func{T,Task{Result{U,Never}}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Result<T, E> source,
-        Func<T, Task<Result<U, Infallible>>> selector,
+        Func<T, Task<Result<U, Never>>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull

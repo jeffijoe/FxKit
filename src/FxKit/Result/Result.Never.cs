@@ -13,7 +13,7 @@ public static partial class Result
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GenerateTransformer]
-    public static TOk IntoOk<TOk>(this Result<TOk, Infallible> source)
+    public static TOk IntoOk<TOk>(this Result<TOk, Never> source)
         where TOk : notnull =>
         source.TryGet(out var ok, out _)
             ? ok
@@ -26,7 +26,7 @@ public static partial class Result
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GenerateTransformer]
-    public static TErr IntoErr<TErr>(this Result<Infallible, TErr> source)
+    public static TErr IntoErr<TErr>(this Result<Never, TErr> source)
         where TErr : notnull =>
         // A default result is an Err with a null error, so we check the error too.
         // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
@@ -52,7 +52,7 @@ public static partial class Result
     ///             select sent;
     ///     ]]></code>
     /// </remarks>
-    public static async Task<Result<T, Infallible>> AsOkAsync<T>(this Task<T> source)
+    public static async Task<Result<T, Never>> AsOkAsync<T>(this Task<T> source)
         where T : notnull =>
-        Result<T, Infallible>.Ok(await source.ConfigureAwait(false));
+        Result<T, Never>.Ok(await source.ConfigureAwait(false));
 }

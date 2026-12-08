@@ -3,13 +3,13 @@ using FxKit.Testing.FluentAssertions;
 
 namespace FxKit.Tests.UnitTests.Result;
 
-public class ResultInfallibleTests
+public class ResultNeverTests
 {
     [Test]
     public void ImplicitConversion_WidensTheErrorType()
     {
-        Result<int, string> ok = Result<int, Infallible>.Ok(5);
-        Result<int, string> err = Result<Infallible, string>.Err("E");
+        Result<int, string> ok = Result<int, Never>.Ok(5);
+        Result<int, string> err = Result<Never, string>.Err("E");
 
         ok.Should().BeOk(5);
         err.Should().BeErr("E");
@@ -18,8 +18,8 @@ public class ResultInfallibleTests
     [Test]
     public void ImplicitConversion_KeepsADefaultResultDefault()
     {
-        Result<int, string> fromOk = default(Result<int, Infallible>);
-        Result<int, string> fromErr = default(Result<Infallible, string>);
+        Result<int, string> fromOk = default(Result<int, Never>);
+        Result<int, string> fromErr = default(Result<Never, string>);
 
         fromOk.Should().Be(default);
         fromErr.Should().Be(default);
@@ -28,8 +28,8 @@ public class ResultInfallibleTests
     [Test]
     public void IntoOk_ReturnsTheValue()
     {
-        Result<int, Infallible>.Ok(5).IntoOk().Should().Be(5);
-        default(Result<int, Infallible>).Invoking(r => r.IntoOk())
+        Result<int, Never>.Ok(5).IntoOk().Should().Be(5);
+        default(Result<int, Never>).Invoking(r => r.IntoOk())
             .Should()
             .Throw<InvalidOperationException>();
     }
@@ -37,8 +37,8 @@ public class ResultInfallibleTests
     [Test]
     public void IntoErr_ReturnsTheError()
     {
-        Result<Infallible, string>.Err("E").IntoErr().Should().Be("E");
-        default(Result<Infallible, string>).Invoking(r => r.IntoErr())
+        Result<Never, string>.Err("E").IntoErr().Should().Be("E");
+        default(Result<Never, string>).Invoking(r => r.IntoErr())
             .Should()
             .Throw<InvalidOperationException>();
     }
@@ -46,7 +46,7 @@ public class ResultInfallibleTests
     [Test]
     public async Task IntoOkT_ReturnsTheValueOfATask()
     {
-        var value = await Result<int, Infallible>.Ok(5).ToTask().IntoOkT();
+        var value = await Result<int, Never>.Ok(5).ToTask().IntoOkT();
 
         value.Should().Be(5);
     }
@@ -62,14 +62,14 @@ public class ResultInfallibleTests
     {
         var resOne =
             from a in Result<int, string>.Ok(4)
-            from b in Result<int, Infallible>.Ok(a * 2)
+            from b in Result<int, Never>.Ok(a * 2)
             select a + b;
 
         resOne.Should().BeOk(12);
 
         var resTwo =
             from a in Result<int, string>.Err("E")
-            from b in Result<int, Infallible>.Ok(a * 2)
+            from b in Result<int, Never>.Ok(a * 2)
             select a + b;
 
         resTwo.Should().BeErr("E");
@@ -105,7 +105,7 @@ public class ResultInfallibleTests
         // A sync step that can't fail, in a query over a Task of Result.
         var resThree =
             from a in Result<int, string>.Ok(4).ToTask()
-            from b in Result<int, Infallible>.Ok(a * 2)
+            from b in Result<int, Never>.Ok(a * 2)
             select a + b;
 
         await resThree.Should().BeOk(12);
@@ -130,17 +130,17 @@ public class ResultInfallibleTests
     [Test]
     public async Task SelectMany_WhenTheQueryCantFailEither_Binds()
     {
-        // Both the infallible overloads and the regular ones match here, so this checks that C# can
+        // Both the overloads for steps that can't fail and the regular ones match here, so this checks that C# can
         // pick one.
         var resOne =
-            from a in Result<int, Infallible>.Ok(4)
-            from b in Result<int, Infallible>.Ok(a * 2)
+            from a in Result<int, Never>.Ok(4)
+            from b in Result<int, Never>.Ok(a * 2)
             select a + b;
 
         resOne.Should().BeOk(12);
 
         var resTwo =
-            from a in Result<int, Infallible>.Ok(4).ToTask()
+            from a in Result<int, Never>.Ok(4).ToTask()
             from b in Task.FromResult(a * 2).AsOkAsync()
             select a + b;
 
