@@ -106,7 +106,7 @@ export default defineConfig({
     socialLinks: [{ icon: "github", link: "https://github.com/jeffijoe/FxKit" }],
     footer: {
       message: "Released under the MIT License.",
-      copyright: "Copyright © Taxfyle and contributors.",
+      copyright: "Copyright © Jeff Hansen, Taxfyle and contributors.",
     },
     editLink: {
       pattern: "https://github.com/jeffijoe/FxKit/edit/main/docs/:path",
