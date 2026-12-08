@@ -185,6 +185,34 @@ Option<string> greeting =
     select $"{a} {b}";
 ```
 
+A query can also mix steps that return an `Option` with steps that return a `Task<Option>`, without turning the
+sync steps into tasks. Once a step is async, the query returns a `Task<Option>`. For example, given these methods:
+
+```csharp
+Option<Report> Find(ReportId id);
+Task<Option<Owner>> FindOwnerAsync(Report report);
+```
+
+```csharp
+Task<Option<Owner>> owner =
+    from report in Find(id)
+    from found in FindOwnerAsync(report)
+    select found;
+```
+
+The `select` can return a `Task` too, and the query awaits it. For example, given this method:
+
+```csharp
+Task<Notification> NotifyAsync(Owner owner);
+```
+
+```csharp
+Task<Option<Notification>> notification =
+    from report in Find(id)
+    from owner in FindOwnerAsync(report)
+    select NotifyAsync(owner);
+```
+
 ### Do
 
 Use `Do` to execute an imperative operation when the option has a value.

@@ -29,7 +29,7 @@ It's similar to `void`, but can be used as a value.
 public Unit DoSomething()
 {
     // Do something
-    return Unit.Value;
+    return Unit.Default;
 
     // Alternatively:
     // return default;

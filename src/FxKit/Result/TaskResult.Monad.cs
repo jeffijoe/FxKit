@@ -119,13 +119,13 @@ public static partial class Result
     ///     This lets a query start with a sync step and continue with an async one, without lifting
     ///     the sync step with <c>ToTask()</c>. For example, given these methods:
     ///     <code><![CDATA[
-    ///         Result<Report, ReportError> Validate(ReportDraft draft);
+    ///         Result<Report, ReportError> Submit(ReportDraft draft);
     ///         Task<Result<Report, ReportError>> SaveAsync(Report report);
     ///     ]]></code>
-    ///     A query can call <c>Validate</c> first and await <c>SaveAsync</c> after it:
+    ///     A query can call <c>Submit</c> first and await <c>SaveAsync</c> after it:
     ///     <code><![CDATA[
     ///         Task<Result<Report, ReportError>> saved =
-    ///             from report in Validate(draft)
+    ///             from report in Submit(draft)
     ///             from stored in SaveAsync(report)
     ///             select stored;
     ///     ]]></code>
