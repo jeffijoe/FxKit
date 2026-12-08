@@ -199,6 +199,13 @@ public readonly struct Validation<TValid, TInvalid>
     /// </summary>
     public static implicit operator Validation<TValid, TInvalid>(Validation.Invalid<TInvalid> valid) =>
         Invalid(valid.Errors);
+
+    /// <summary>
+    ///     Converts a validation that can't fail to a validation with any error type.
+    /// </summary>
+    public static implicit operator Validation<TValid, TInvalid>(
+        Validation<TValid, Infallible> validation) =>
+        new(validation._value, errors: default);
 }
 
 /// <summary>
