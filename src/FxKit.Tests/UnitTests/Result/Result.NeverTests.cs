@@ -26,6 +26,34 @@ public class ResultNeverTests
     }
 
     [Test]
+    public void OkAndErr_WithOneTypeArgument_WidenToAnyResult()
+    {
+        Result<int, string> ok = Ok(5);
+        Result<int, string> err = Err("E");
+        Result<int, string> Pick(bool valid) => valid ? Ok(5) : Err("E");
+
+        ok.Should().BeOk(5);
+        err.Should().BeErr("E");
+        Pick(true).Should().BeOk(5);
+        Pick(false).Should().BeErr("E");
+    }
+
+    [Test]
+    public async Task MapOk_BindsAPlainTaskIntoAnyErrorType()
+    {
+        var resOne =
+            from a in Result<int, string>.Ok(4)
+            from b in Task.FromResult(a * 2).Map(Ok)
+            select a + b;
+
+        await resOne.Should().BeOk(12);
+
+        var resTwo = Result<int, string>.Ok(4).FlatMap(a => Ok(a * 2));
+
+        resTwo.Should().BeOk(8);
+    }
+
+    [Test]
     public void IntoOk_ReturnsTheValue()
     {
         Result<int, Never>.Ok(5).IntoOk().Should().Be(5);
