@@ -8,7 +8,8 @@ namespace FxKit;
 /// </summary>
 /// <remarks>
 ///     A single error is stored as is, so most invalid validations don't allocate an array for
-///     their errors. <c>foreach</c>, the indexer and <see cref="Count" /> don't allocate either.
+///     their errors. <c>foreach</c>, the indexer, <see cref="Count" />, <see cref="First" /> and
+///     <see cref="FirstOrDefault" /> don't allocate either.
 ///     Passing it as an <see cref="IEnumerable{T}" /> or an <see cref="IReadOnlyList{T}" /> boxes it,
 ///     like any struct.
 /// </remarks>
@@ -57,6 +58,24 @@ public readonly struct ErrorList<T> : IReadOnlyList<T>, IEquatable<ErrorList<T>>
             return Count == 1 ? (T)_items! : ((T[])_items!)[index];
         }
     }
+
+    /// <summary>
+    ///     Returns the first error.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    ///     The list is empty, which means the validation is valid.
+    /// </exception>
+    public T First() =>
+        Count > 0
+            ? this[0]
+            : throw new InvalidOperationException(
+                "The error list is empty because the validation is valid, so it has no first error.");
+
+    /// <summary>
+    ///     Returns the first error, or <c>default</c> when the list is empty because the validation
+    ///     is valid.
+    /// </summary>
+    public T? FirstOrDefault() => Count > 0 ? this[0] : default;
 
     /// <summary>
     ///     Creates a list from a sequence that has at least 1 error.

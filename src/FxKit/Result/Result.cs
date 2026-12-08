@@ -219,13 +219,13 @@ public readonly struct Result<TOk, TErr> : IEquatable<Result<TOk, TErr>>
     ///     Converts a result that can't fail to a result with any error type.
     /// </summary>
     // We copy IsOk instead of assuming Ok, so a default result stays a default result.
-    public static implicit operator Result<TOk, TErr>(Result<TOk, Infallible> result) =>
+    public static implicit operator Result<TOk, TErr>(Result<TOk, Never> result) =>
         new(result._ok, default!, result.IsOk);
 
     /// <summary>
     ///     Converts a result that can't succeed to a result with any Ok type.
     /// </summary>
-    public static implicit operator Result<TOk, TErr>(Result<Infallible, TErr> result) =>
+    public static implicit operator Result<TOk, TErr>(Result<Never, TErr> result) =>
         new(default!, result._error, result.IsOk);
 }
 

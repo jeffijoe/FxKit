@@ -164,7 +164,7 @@ public static partial class Result
     /// </remarks>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Task<Result<T, E>> source,
-        Func<T, Task<Result<U, Infallible>>> selector)
+        Func<T, Task<Result<U, Never>>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -172,10 +172,10 @@ public static partial class Result
             ? (await selector(ok).ConfigureAwait(false)).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Task{Result{U,Infallible}}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Task{Result{U,Never}}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Task<Result<T, E>> source,
-        Func<T, Task<Result<U, Infallible>>> selector,
+        Func<T, Task<Result<U, Never>>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull
@@ -191,7 +191,7 @@ public static partial class Result
     /// </summary>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Task<Result<T, E>> source,
-        Func<T, Result<U, Infallible>> selector)
+        Func<T, Result<U, Never>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -199,10 +199,10 @@ public static partial class Result
             ? selector(ok).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Result{U,Infallible}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Task{Result{T,E}},Func{T,Result{U,Never}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Task<Result<T, E>> source,
-        Func<T, Result<U, Infallible>> selector,
+        Func<T, Result<U, Never>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull
@@ -218,7 +218,7 @@ public static partial class Result
     /// </summary>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Result<T, E> source,
-        Func<T, Task<Result<U, Infallible>>> selector)
+        Func<T, Task<Result<U, Never>>> selector)
         where T : notnull
         where U : notnull
         where E : notnull
@@ -226,10 +226,10 @@ public static partial class Result
             ? (await selector(ok).ConfigureAwait(false)).IntoOk()
             : Result<U, E>.Err(err);
 
-    /// <inheritdoc cref="SelectMany{T,U,E}(Result{T,E},Func{T,Task{Result{U,Infallible}}})" />
+    /// <inheritdoc cref="SelectMany{T,U,E}(Result{T,E},Func{T,Task{Result{U,Never}}})" />
     public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
         this Result<T, E> source,
-        Func<T, Task<Result<U, Infallible>>> selector,
+        Func<T, Task<Result<U, Never>>> selector,
         Func<T, U, UU> project)
         where T : notnull
         where U : notnull
@@ -237,6 +237,132 @@ public static partial class Result
         where E : notnull
         => source.TryGet(out var ok, out var err)
             ? project(ok, (await selector(ok).ConfigureAwait(false)).IntoOk())
+            : Result<UU, E>.Err(err);
+
+    /// <summary>
+    ///     LINQ Extension Method for a query whose <c>select</c> returns a <c>Task</c>, after a
+    ///     synchronous step.
+    /// </summary>
+    /// <remarks>
+    ///     C# compiles the last <c>from</c> and the <c>select</c> into 1 <c>SelectMany</c> call, so
+    ///     an async <c>select</c> needs an overload for each mix of a sync or async source and a
+    ///     sync or async last step. For example, given these methods:
+    ///     <code><![CDATA[
+    ///         Task<Result<Report, ReportError>> FindAsync(ReportId id);
+    ///         Result<Report, ReportError> Approve(Report report);
+    ///         Task<Report> SaveAsync(Report report);
+    ///     ]]></code>
+    ///     A query can await <c>SaveAsync</c> in its <c>select</c>:
+    ///     <code><![CDATA[
+    ///         Task<Result<Report, ReportError>> saved =
+    ///             from report in FindAsync(id)
+    ///             from approved in Approve(report)
+    ///             select SaveAsync(approved);
+    ///     ]]></code>
+    /// </remarks>
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Task<Result<T, E>> source,
+        Func<T, Result<U, E>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => (await source.ConfigureAwait(false)).TryGet(out var srcOk, out var srcErr)
+            ? selector(srcOk).TryGet(out var selOk, out var selErr)
+                ? await project(srcOk, selOk).ConfigureAwait(false)
+                : Result<UU, E>.Err(selErr)
+            : Result<UU, E>.Err(srcErr);
+
+    /// <inheritdoc cref="SelectMany{T,U,UU,E}(Task{Result{T,E}},Func{T,Result{U,E}},Func{T,U,Task{UU}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Result<T, E> source,
+        Func<T, Task<Result<U, E>>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => source.TryGet(out var srcOk, out var srcErr)
+            ? (await selector(srcOk).ConfigureAwait(false)).TryGet(out var selOk, out var selErr)
+                ? await project(srcOk, selOk).ConfigureAwait(false)
+                : Result<UU, E>.Err(selErr)
+            : Result<UU, E>.Err(srcErr);
+
+    /// <inheritdoc cref="SelectMany{T,U,UU,E}(Task{Result{T,E}},Func{T,Result{U,E}},Func{T,U,Task{UU}})" />
+    /// <remarks>
+    ///     The query is synchronous up to the <c>select</c>, but since the <c>select</c> returns a
+    ///     <c>Task</c>, the query returns a <c>Task</c> of <c>Result</c>.
+    /// </remarks>
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Result<T, E> source,
+        Func<T, Result<U, E>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => source.TryGet(out var srcOk, out var srcErr)
+            ? selector(srcOk).TryGet(out var selOk, out var selErr)
+                ? await project(srcOk, selOk).ConfigureAwait(false)
+                : Result<UU, E>.Err(selErr)
+            : Result<UU, E>.Err(srcErr);
+
+    /// <summary>
+    ///     LINQ Extension Method for a query whose <c>select</c> returns a <c>Task</c>, after a step
+    ///     that can't fail.
+    /// </summary>
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Task<Result<T, E>> source,
+        Func<T, Task<Result<U, Never>>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => (await source.ConfigureAwait(false)).TryGet(out var ok, out var err)
+            ? await project(ok, (await selector(ok).ConfigureAwait(false)).IntoOk())
+                .ConfigureAwait(false)
+            : Result<UU, E>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{T,U,UU,E}(Task{Result{T,E}},Func{T,Task{Result{U,Never}}},Func{T,U,Task{UU}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Task<Result<T, E>> source,
+        Func<T, Result<U, Never>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => (await source.ConfigureAwait(false)).TryGet(out var ok, out var err)
+            ? await project(ok, selector(ok).IntoOk()).ConfigureAwait(false)
+            : Result<UU, E>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{T,U,UU,E}(Task{Result{T,E}},Func{T,Task{Result{U,Never}}},Func{T,U,Task{UU}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Result<T, E> source,
+        Func<T, Task<Result<U, Never>>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => source.TryGet(out var ok, out var err)
+            ? await project(ok, (await selector(ok).ConfigureAwait(false)).IntoOk())
+                .ConfigureAwait(false)
+            : Result<UU, E>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{T,U,UU,E}(Task{Result{T,E}},Func{T,Task{Result{U,Never}}},Func{T,U,Task{UU}})" />
+    public static async Task<Result<UU, E>> SelectMany<T, U, UU, E>(
+        this Result<T, E> source,
+        Func<T, Result<U, Never>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull
+        where E : notnull
+        => source.TryGet(out var ok, out var err)
+            ? await project(ok, selector(ok).IntoOk()).ConfigureAwait(false)
             : Result<UU, E>.Err(err);
 
     #endregion

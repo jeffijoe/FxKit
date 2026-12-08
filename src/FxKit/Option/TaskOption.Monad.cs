@@ -111,5 +111,75 @@ public static partial class Option
             ? Option<UU>.Some(project(srcValue, selValue))
             : Option<UU>.None;
 
+    /// <summary>
+    ///     LINQ Extension Method for a query whose <c>select</c> returns a <c>Task</c>.
+    /// </summary>
+    /// <remarks>
+    ///     C# compiles the last <c>from</c> and the <c>select</c> into 1 <c>SelectMany</c> call, so
+    ///     an async <c>select</c> needs an overload for each mix of a sync or async source and a
+    ///     sync or async last step.
+    /// </remarks>
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static async Task<Option<UU>> SelectMany<T, U, UU>(
+        this Task<Option<T>> source,
+        Func<T, Task<Option<U>>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull =>
+        (await source.ConfigureAwait(false)).TryGet(out var srcValue) &&
+        (await selector(srcValue).ConfigureAwait(false)).TryGet(out var selValue)
+            ? Option<UU>.Some(await project(srcValue, selValue).ConfigureAwait(false))
+            : Option<UU>.None;
+
+    /// <inheritdoc cref="SelectMany{T,U,UU}(Task{Option{T}},Func{T,Task{Option{U}}},Func{T,U,Task{UU}})" />
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static async Task<Option<UU>> SelectMany<T, U, UU>(
+        this Task<Option<T>> source,
+        Func<T, Option<U>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull =>
+        (await source.ConfigureAwait(false)).TryGet(out var srcValue) &&
+        selector(srcValue).TryGet(out var selValue)
+            ? Option<UU>.Some(await project(srcValue, selValue).ConfigureAwait(false))
+            : Option<UU>.None;
+
+    /// <inheritdoc cref="SelectMany{T,U,UU}(Task{Option{T}},Func{T,Task{Option{U}}},Func{T,U,Task{UU}})" />
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static async Task<Option<UU>> SelectMany<T, U, UU>(
+        this Option<T> source,
+        Func<T, Task<Option<U>>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull =>
+        source.TryGet(out var srcValue) &&
+        (await selector(srcValue).ConfigureAwait(false)).TryGet(out var selValue)
+            ? Option<UU>.Some(await project(srcValue, selValue).ConfigureAwait(false))
+            : Option<UU>.None;
+
+    /// <inheritdoc cref="SelectMany{T,U,UU}(Task{Option{T}},Func{T,Task{Option{U}}},Func{T,U,Task{UU}})" />
+    /// <remarks>
+    ///     The query is synchronous up to the <c>select</c>, but since the <c>select</c> returns a
+    ///     <c>Task</c>, the query returns a <c>Task</c> of <c>Option</c>.
+    /// </remarks>
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static async Task<Option<UU>> SelectMany<T, U, UU>(
+        this Option<T> source,
+        Func<T, Option<U>> selector,
+        Func<T, U, Task<UU>> project)
+        where T : notnull
+        where U : notnull
+        where UU : notnull =>
+        source.TryGet(out var srcValue) && selector(srcValue).TryGet(out var selValue)
+            ? Option<UU>.Some(await project(srcValue, selValue).ConfigureAwait(false))
+            : Option<UU>.None;
+
     #endregion
 }

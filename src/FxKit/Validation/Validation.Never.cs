@@ -16,7 +16,7 @@ public static partial class Validation
     [DebuggerHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [GenerateTransformer]
-    public static TValid IntoValid<TValid>(this Validation<TValid, Infallible> source)
+    public static TValid IntoValid<TValid>(this Validation<TValid, Never> source)
         where TValid : notnull =>
         source.ValueOrDefault;
 }
