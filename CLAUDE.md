@@ -111,8 +111,8 @@ The analyzers ensure correct usage of attributes and enforce coding patterns:
 
 The project uses:
 
-- **.NET 8.0** as the target framework
-- **C# 12** language features
+- **.NET 10** as the target framework, with **netstandard2.0** for the compiler services and annotations
+- **C# 14** language features
 - **Nullable reference types** enabled globally
 - **ImplicitUsings** enabled for common namespaces
 - **MinVer** for automatic semantic versioning from Git tags
