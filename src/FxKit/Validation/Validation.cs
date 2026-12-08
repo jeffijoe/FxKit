@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using FxKit.CompilerServices;
 
 namespace FxKit;
@@ -25,20 +26,29 @@ public readonly struct Validation<TValid, TInvalid>
     private readonly TValid _value;
 
     /// <summary>
-    ///     The collection of errors in `Invalid`.
+    ///     The errors in `Invalid`. It's empty in `Valid`, which is also how we tell the 2 apart.
     /// </summary>
-    private readonly IEnumerable<TInvalid> _errors;
+    private readonly ErrorList<TInvalid> _errors;
 
     /// <summary>
     ///     Indicates whether this structure is in a valid state.
     /// </summary>
-    public bool IsValid { get; }
+    public bool IsValid => _errors.Count == 0;
 
-    private Validation(TValid valid, IEnumerable<TInvalid> errors, bool isValid)
+    /// <summary>
+    ///     The `Valid` value, or <c>default</c> when it's invalid.
+    /// </summary>
+    internal TValid ValueOrDefault => _value;
+
+    /// <summary>
+    ///     The errors, which are empty when it's valid.
+    /// </summary>
+    internal ErrorList<TInvalid> Errors => _errors;
+
+    private Validation(TValid valid, ErrorList<TInvalid> errors)
     {
         _value = valid;
         _errors = errors;
-        IsValid = isValid;
     }
 
     /// <summary>
@@ -56,10 +66,25 @@ public readonly struct Validation<TValid, TInvalid>
                 "A Validation can't be constructed as Valid with a null value");
         }
 
-        return new Validation<TValid, TInvalid>(
-            valid: value,
-            errors: Enumerable.Empty<TInvalid>(),
-            isValid: true);
+        return new Validation<TValid, TInvalid>(valid: value, errors: default);
+    }
+
+    /// <summary>
+    ///     Constructs a <see cref="Validation{T,E}" /> in the `Invalid` state with a single error.
+    /// </summary>
+    /// <param name="error"></param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentNullException"></exception>
+    public static Validation<TValid, TInvalid> Invalid(TInvalid error)
+    {
+        if (error is null)
+        {
+            throw new ArgumentNullException(
+                nameof(error),
+                "A Validation can't be constructed as Invalid with a null error");
+        }
+
+        return new Validation<TValid, TInvalid>(valid: default!, errors: new ErrorList<TInvalid>(error));
     }
 
     /// <summary>
@@ -77,12 +102,9 @@ public readonly struct Validation<TValid, TInvalid>
                 "A Validation can't be constructed as Invalid with a null error");
         }
 
-        if (errors.Length == 0)
-        {
-            throw new InvalidOperationException("A Validation can't be constructed with no errors.");
-        }
-
-        return new Validation<TValid, TInvalid>(valid: default!, errors: errors, isValid: false);
+        return new Validation<TValid, TInvalid>(
+            valid: default!,
+            errors: ErrorList<TInvalid>.From(errors));
     }
 
     /// <summary>
@@ -91,6 +113,7 @@ public readonly struct Validation<TValid, TInvalid>
     /// <param name="errors"></param>
     /// <returns></returns>
     /// <exception cref="ArgumentNullException"></exception>
+    /// <exception cref="InvalidOperationException">When <paramref name="errors" /> is empty.</exception>
     public static Validation<TValid, TInvalid> Invalid(IEnumerable<TInvalid> errors)
     {
         if (errors is null)
@@ -100,13 +123,45 @@ public readonly struct Validation<TValid, TInvalid>
                 "A Validation can't be constructed as Invalid with a null error");
         }
 
-        return new Validation<TValid, TInvalid>(valid: default!, errors: errors, isValid: false);
+        return new Validation<TValid, TInvalid>(
+            valid: default!,
+            errors: ErrorList<TInvalid>.From(errors));
+    }
+
+    /// <summary>
+    ///     Constructs a <see cref="Validation{T,E}" /> from errors we already collected.
+    /// </summary>
+    internal static Validation<TValid, TInvalid> Invalid(ErrorList<TInvalid> errors) =>
+        new(valid: default!, errors: errors);
+
+    /// <summary>
+    ///     Returns <c>true</c> if the <see cref="Validation{TValid,TInvalid}" /> is in a Valid state
+    ///     and assigns the value to <paramref name="valid" />; returns <c>false</c> otherwise and
+    ///     assigns the errors to <paramref name="invalid" />.
+    /// </summary>
+    /// <remarks>
+    ///     When it's valid, <paramref name="invalid" /> is empty.
+    /// </remarks>
+    public bool TryGet(
+        [NotNullWhen(true)] out TValid? valid,
+        out ErrorList<TInvalid> invalid)
+    {
+        if (IsValid)
+        {
+            valid = _value;
+            invalid = default;
+            return true;
+        }
+
+        valid = default;
+        invalid = _errors;
+        return false;
     }
 
     /// <summary>
     ///     Runs the `Valid` func if `Valid`, runs `Invalid` otherwise.
     /// </summary>
-    public readonly R Match<R>(Func<TValid, R> Valid, Func<IEnumerable<TInvalid>, R> Invalid) =>
+    public readonly R Match<R>(Func<TValid, R> Valid, Func<ErrorList<TInvalid>, R> Invalid) =>
         IsValid ? Valid(_value) : Invalid(_errors);
 
     /// <inheritdoc />
@@ -144,6 +199,13 @@ public readonly struct Validation<TValid, TInvalid>
     /// </summary>
     public static implicit operator Validation<TValid, TInvalid>(Validation.Invalid<TInvalid> valid) =>
         Invalid(valid.Errors);
+
+    /// <summary>
+    ///     Converts a validation that can't fail to a validation with any error type.
+    /// </summary>
+    public static implicit operator Validation<TValid, TInvalid>(
+        Validation<TValid, Infallible> validation) =>
+        new(validation._value, errors: default);
 }
 
 /// <summary>
@@ -174,7 +236,7 @@ public static partial class Validation
         /// <summary>
         ///     The error list.
         /// </summary>
-        internal readonly IEnumerable<E> Errors;
+        internal readonly ErrorList<E> Errors;
 
         /// <summary>
         ///     Constructs an <see cref="Invalid{E}" /> with an error list.
@@ -182,7 +244,7 @@ public static partial class Validation
         /// <param name="errors"></param>
         public Invalid(IEnumerable<E> errors)
         {
-            Errors = errors;
+            Errors = ErrorList<E>.From(errors);
         }
 
         /// <summary>
@@ -191,10 +253,7 @@ public static partial class Validation
         /// <param name="error"></param>
         public Invalid(E error)
         {
-            Errors = new[]
-            {
-                error
-            };
+            Errors = new ErrorList<E>(error);
         }
     }
 }

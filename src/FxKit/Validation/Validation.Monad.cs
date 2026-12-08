@@ -24,9 +24,9 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: selector,
-            Invalid: Validation<TNewValid, TInvalid>.Invalid);
+        => source.TryGet(out var valid, out var errors)
+            ? selector(valid)
+            : Validation<TNewValid, TInvalid>.Invalid(errors);
 
     /// <summary>
     ///     Asynchronously maps the source's Some value to another Option that is unwrapped.
@@ -50,9 +50,9 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull =>
-        source.Match(
-            Valid: selector,
-            Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs).ToTask());
+        source.TryGet(out var valid, out var errors)
+            ? selector(valid)
+            : Task.FromResult(Validation<TNewValid, TInvalid>.Invalid(errors));
 
     #region LINQ
 
@@ -90,9 +90,11 @@ public static partial class Validation
         where TBind : notnull
         where TValid : notnull
         where TNewValid : notnull =>
-        source.Match(
-            b => bind(b).Select(r => selector(b, r)),
-            Validation<TNewValid, TInvalid>.Invalid);
+        source.TryGet(out var valid, out var errors)
+            ? bind(valid).TryGet(out var bound, out var boundErrors)
+                ? Validation<TNewValid, TInvalid>.Valid(selector(valid, bound))
+                : Validation<TNewValid, TInvalid>.Invalid(boundErrors)
+            : Validation<TNewValid, TInvalid>.Invalid(errors);
 
     #endregion
 }

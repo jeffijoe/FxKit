@@ -65,7 +65,7 @@ jobs:
           CACHE_DIR: /tmp/fxkit_resharper_cache
 
       # Runs even when the inspection fails, so a PR gets both results at once.
-      - name: "Check code cleanup"
+      - name: "Check code style"
         if: success() || failure()
         run: ./scripts/cleanup-code.sh --check
         env:

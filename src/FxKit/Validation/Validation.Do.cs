@@ -35,7 +35,7 @@ public static partial class Validation
     /// <returns>The original validation.</returns>
     public static Validation<TValid, TInvalid> DoInvalid<TValid, TInvalid>(
         this Validation<TValid, TInvalid> source,
-        Action<IEnumerable<TInvalid>> callback)
+        Action<ErrorList<TInvalid>> callback)
         where TValid : notnull
         where TInvalid : notnull
     {
@@ -64,7 +64,7 @@ public static partial class Validation
     {
         if (source.TryGet(out var valid, out _))
         {
-            await callback(valid);
+            await callback(valid).ConfigureAwait(false);
         }
 
         return source;
@@ -81,13 +81,13 @@ public static partial class Validation
     /// <returns>The original validation.</returns>
     public static async Task<Validation<TValid, TInvalid>> DoInvalidAsync<TValid, TInvalid>(
         this Validation<TValid, TInvalid> source,
-        Func<IEnumerable<TInvalid>, Task> callback)
+        Func<ErrorList<TInvalid>, Task> callback)
         where TValid : notnull
         where TInvalid : notnull
     {
         if (!source.TryGet(out _, out var invalid))
         {
-            await callback(invalid);
+            await callback(invalid).ConfigureAwait(false);
         }
 
         return source;

@@ -24,9 +24,9 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: v => Validation<TNewValid, TInvalid>.Valid(selector(v)),
-            Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs));
+        => source.TryGet(out var valid, out var errors)
+            ? Validation<TNewValid, TInvalid>.Valid(selector(valid))
+            : Validation<TNewValid, TInvalid>.Invalid(errors);
 
     /// <summary>
     ///     Asynchronously maps the Valid value using the given <paramref name="selector" />.
@@ -50,9 +50,16 @@ public static partial class Validation
         where TValid : notnull
         where TNewValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: async v => Validation<TNewValid, TInvalid>.Valid(await selector(v)),
-            Invalid: errs => Validation<TNewValid, TInvalid>.Invalid(errs).ToTask());
+    {
+        return source.TryGet(out var valid, out var errors)
+            ? OnValid(valid, selector)
+            : Task.FromResult(Validation<TNewValid, TInvalid>.Invalid(errors));
+
+        static async Task<Validation<TNewValid, TInvalid>> OnValid(
+            TValid valid,
+            Func<TValid, Task<TNewValid>> selector) =>
+            Validation<TNewValid, TInvalid>.Valid(await selector(valid).ConfigureAwait(false));
+    }
 
     /// <summary>
     ///     Maps the source's Err value to another one in case the Validation is in an Invalid state.
@@ -72,19 +79,9 @@ public static partial class Validation
         where TValid : notnull
         where TInvalid : notnull
         where TNewInvalid : notnull
-    {
-        return source.Match(
-            Validation<TValid, TNewInvalid>.Valid,
-            OnErr);
-
-        [DebuggerHidden]
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        Validation<TValid, TNewInvalid> OnErr(IEnumerable<TInvalid> e) =>
-            Validation<TValid, TNewInvalid>.Invalid(
-                e.Aggregate(
-                    Enumerable.Empty<TNewInvalid>(),
-                    (errors, err) => errors.Append(selector(err))));
-    }
+        => source.TryGet(out var valid, out var errors)
+            ? Validation<TValid, TNewInvalid>.Valid(valid)
+            : Validation<TValid, TNewInvalid>.Invalid(errors.Map(selector));
 
     /// <summary>
     ///     Maps the source's Err value to another one in case the Validation is in an Invalid state.
@@ -100,23 +97,21 @@ public static partial class Validation
     [GenerateTransformer]
     public static Task<Validation<TValid, TNewInvalid>> MapErrAsync<TValid, TInvalid, TNewInvalid>(
         this Validation<TValid, TInvalid> source,
-        Func<IEnumerable<TInvalid>, Task<IEnumerable<TNewInvalid>>> selector)
+        Func<ErrorList<TInvalid>, Task<IEnumerable<TNewInvalid>>> selector)
         where TValid : notnull
         where TInvalid : notnull
         where TNewInvalid : notnull
     {
-        return source.Match(
-            t => Validation<TValid, TNewInvalid>.Valid(t).ToTask(),
-            OnErr);
+        return source.TryGet(out var valid, out var errors)
+            ? Task.FromResult(Validation<TValid, TNewInvalid>.Valid(valid))
+            : OnInvalid(errors, selector);
 
         [DebuggerHidden]
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        async Task<Validation<TValid, TNewInvalid>> OnErr(IEnumerable<TInvalid> e) =>
-            Validation<TValid, TNewInvalid>.Invalid(await selector(e));
+        static async Task<Validation<TValid, TNewInvalid>> OnInvalid(
+            ErrorList<TInvalid> errors,
+            Func<ErrorList<TInvalid>, Task<IEnumerable<TNewInvalid>>> selector) =>
+            Validation<TValid, TNewInvalid>.Invalid(await selector(errors).ConfigureAwait(false));
     }
-
-    // These mapping methods are only available on `Validation.Valid<T>` and are here
-    // for type inference purposes with the Valid-side `Apply` methods.
 
     #region Valid-Side Map
 

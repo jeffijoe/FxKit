@@ -8,10 +8,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 // ReSharper disable InvertIf
 
-// ReSharper disable ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-// ReSharper disable LoopCanBeConvertedToQuery
-
 namespace FxKit.CompilerServices.Analyzers;
 
 /// <summary>
@@ -27,7 +23,8 @@ public class UnionAnalyzer : DiagnosticAnalyzer
         DiagnosticsDescriptors.UnionCannotBeInheritedManually,
         DiagnosticsDescriptors.UnionDeclarationMustNotDeclarePrimaryConstructor,
         DiagnosticsDescriptors.InvalidUnionTypeModifiers,
-        DiagnosticsDescriptors.UnionDeclarationCannotInheritAnotherType);
+        DiagnosticsDescriptors.UnionDeclarationCannotInheritAnotherType,
+        DiagnosticsDescriptors.UnionConstituentCannotDeclareConstructor);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -68,6 +65,9 @@ public class UnionAnalyzer : DiagnosticAnalyzer
 
             // Check if missing constituents.
             AnalyzeIfMissingConstituents(ctx, recordDeclarationSyntax);
+
+            // Check that constituents only use primary constructors.
+            AnalyzeConstituentConstructors(ctx, recordDeclarationSyntax);
         }
         else
         {
@@ -149,9 +149,11 @@ public class UnionAnalyzer : DiagnosticAnalyzer
     ///     a union declaration.
     /// </summary>
     /// <example>
+    ///     <code>
     ///     [Union]
     ///     public partial record MyUnion;
-    ///     ^^^^^^^ Missing constituents!
+    ///                           ^^^^^^^ Missing constituents!
+    ///     </code>
     /// </example>
     /// <param name="ctx"></param>
     /// <param name="recordDecl"></param>
@@ -181,15 +183,63 @@ public class UnionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    ///     Analyze union constituents as having been declared correctly.
+    ///     Checks that the union's constituents don't declare constructors, since the generator only
+    ///     reads the primary constructor in the union's declaration.
     /// </summary>
     /// <example>
+    ///     <code>
     ///     [Union]
     ///     public partial record MyUnion
     ///     {
-    ///     public record Incorrect;
-    ///     ^^^^^^ Missing partial!
+    ///         partial record Incorrect
+    ///         {
+    ///             public Incorrect(string value) { }
+    ///                    ^^^^^^^^^ Use a primary constructor!
+    ///         }
     ///     }
+    ///     </code>
+    /// </example>
+    /// <param name="ctx"></param>
+    /// <param name="unionDecl"></param>
+    private static void AnalyzeConstituentConstructors(
+        SyntaxNodeAnalysisContext ctx,
+        RecordDeclarationSyntax unionDecl)
+    {
+        foreach (var member in unionDecl.Members)
+        {
+            if (member is not RecordDeclarationSyntax constituentDecl)
+            {
+                continue;
+            }
+
+            foreach (var constituentMember in constituentDecl.Members)
+            {
+                if (constituentMember is ConstructorDeclarationSyntax constructor &&
+                    !constructor.Modifiers.Any(SyntaxKind.StaticKeyword))
+                {
+                    ctx.ReportDiagnostic(
+                        Diagnostic.Create(
+                            DiagnosticsDescriptors.UnionConstituentCannotDeclareConstructor,
+                            constructor.Identifier.GetLocation(),
+                            constituentDecl.Identifier.Text,
+                            unionDecl.Identifier.Text));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Analyze union constituents as having been declared correctly.
+    /// </summary>
+    /// <example>
+    ///     <code>
+    ///     [Union]
+    ///     public partial record MyUnion
+    ///     {
+    ///         public record Incorrect;
+    ///                ^^^^^^ Missing partial!
+    ///     }
+    ///     </code>
     /// </example>
     /// <param name="ctx"></param>
     /// <param name="recordDecl"></param>
@@ -243,13 +293,16 @@ public class UnionAnalyzer : DiagnosticAnalyzer
     ///     check for anything else.
     /// </summary>
     /// <example>
+    ///     <code>
     ///     [Union]
     ///     public partial record MyUnion
     ///     {
-    ///     partial record Correct;
+    ///         partial record Correct;
     ///     }
+    ///
     ///     public partial record Incorrect : MyUnion;
-    ///     ^^^^^^^ Not allowed!
+    ///                                       ^^^^^^^ Not allowed!
+    ///     </code>
     /// </example>
     /// <param name="ctx"></param>
     /// <param name="recordDeclarationSyntax"></param>

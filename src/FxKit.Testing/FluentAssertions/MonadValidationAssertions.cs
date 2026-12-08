@@ -1,6 +1,5 @@
 ﻿using FluentAssertions;
 using FluentAssertions.Execution;
-using FxKit.Extensions;
 
 namespace FxKit.Testing.FluentAssertions;
 
@@ -99,7 +98,7 @@ public class ValidationAssertions<T, E>
 
         return _validation.Match(
             Valid: _ => default!,
-            Invalid: EnumerableExtensions.ToReadOnlyList);
+            Invalid: static e => (IReadOnlyList<E>)e);
     }
 }
 

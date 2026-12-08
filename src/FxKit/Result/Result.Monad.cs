@@ -158,6 +158,39 @@ public static partial class Result
                 : Result<TNewOk, TErr>.Err(bErr)
             : Result<TNewOk, TErr>.Err(srcErr);
 
+    /// <summary>
+    ///     LINQ Extension Method for binding a step that can't fail, so the query can have any
+    ///     error type.
+    /// </summary>
+    [DebuggerHidden]
+    [StackTraceHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<TNewOk, TErr> SelectMany<TOk, TErr, TNewOk>(
+        this Result<TOk, TErr> source,
+        Func<TOk, Result<TNewOk, Infallible>> selector)
+        where TErr : notnull
+        where TNewOk : notnull
+        where TOk : notnull =>
+        source.TryGet(out var ok, out var err)
+            ? Result<TNewOk, TErr>.Ok(selector(ok).IntoOk())
+            : Result<TNewOk, TErr>.Err(err);
+
+    /// <inheritdoc cref="SelectMany{TOk,TErr,TNewOk}(Result{TOk,TErr},Func{TOk,Result{TNewOk,Infallible}})" />
+    [DebuggerHidden]
+    [StackTraceHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<TNewOk, TErr> SelectMany<TOk, TErr, TBind, TNewOk>(
+        this Result<TOk, TErr> source,
+        Func<TOk, Result<TBind, Infallible>> bind,
+        Func<TOk, TBind, TNewOk> selector)
+        where TErr : notnull
+        where TBind : notnull
+        where TOk : notnull
+        where TNewOk : notnull =>
+        source.TryGet(out var ok, out var err)
+            ? Result<TNewOk, TErr>.Ok(selector(ok, bind(ok).IntoOk()))
+            : Result<TNewOk, TErr>.Err(err);
+
     #endregion
 
     #region Ensure

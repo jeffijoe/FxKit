@@ -48,7 +48,7 @@ public static partial class Option
         where U : notnull =>
         source.TryGet(out var value)
             ? selector(value)
-            : Task.FromResult(Option<U>.None);
+            : OptionCompletedTasks<U>.None;
 
     /// <summary>
     ///     Returns the source's Option if it contains a value, otherwise <paramref name="other" /> is returned.

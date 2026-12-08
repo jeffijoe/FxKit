@@ -1,0 +1,6 @@
+# Settings for this project only. The generators and analyzers run in the compiler on every
+# edit, so we prefer plain loops over LINQ here.
+[*.cs]
+resharper_loop_can_be_converted_to_query_highlighting = none
+resharper_foreach_can_be_converted_to_query_using_another_get_enumerator_highlighting = none
+resharper_foreach_can_be_partly_converted_to_query_using_another_get_enumerator_highlighting = none

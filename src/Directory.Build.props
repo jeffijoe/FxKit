@@ -19,6 +19,11 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- MinVer gets the version from the latest tag, but never goes below this one. Raise it
+         when a breaking change lands, so prereleases get the next minor version, not a patch. -->
+    <MinVerMinimumMajorMinor>0.10</MinVerMinimumMajorMinor>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MinVer" PrivateAssets="all" />
   </ItemGroup>

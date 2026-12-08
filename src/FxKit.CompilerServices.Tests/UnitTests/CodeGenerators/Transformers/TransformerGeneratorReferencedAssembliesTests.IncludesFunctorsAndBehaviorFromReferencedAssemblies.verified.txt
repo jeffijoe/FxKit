@@ -18,7 +18,7 @@ namespace App
         /// <summary>
         ///     <c>Task</c> of <c>Filtered</c> Transformer Method for <c>Map</c>.
         /// </summary>
-        public static Task<Filtered<U>> MapT<T, U>(this Task<Filtered<T>> source, Func<T, U> selector) => source.Map(inner => inner.Map(selector));
+        public static async Task<Filtered<U>> MapT<T, U>(this Task<Filtered<T>> source, Func<T, U> selector) => (await source.ConfigureAwait(false)).Map(selector);
         /// <summary>
         ///     <c>IEnumerable</c> of <c>Filtered</c> Transformer Method for <c>Map</c>.
         /// </summary>
@@ -56,7 +56,7 @@ namespace App.Inner
         /// <summary>
         ///     <c>Task</c> of <c>Paged</c> Transformer Method for <c>Map</c>.
         /// </summary>
-        public static Task<Paged<U>> MapT<T, U>(this Task<Paged<T>> source, Func<T, U> selector) => source.Map(inner => inner.Map(selector));
+        public static async Task<Paged<U>> MapT<T, U>(this Task<Paged<T>> source, Func<T, U> selector) => (await source.ConfigureAwait(false)).Map(selector);
         /// <summary>
         ///     <c>IEnumerable</c> of <c>Paged</c> Transformer Method for <c>Map</c>.
         /// </summary>

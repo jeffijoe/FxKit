@@ -1,8 +1,6 @@
 using System.Text;
 using Microsoft.CodeAnalysis;
 
-// ReSharper disable ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
-
 namespace FxKit.CompilerServices.Utilities;
 
 /// <summary>

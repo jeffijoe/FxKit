@@ -130,5 +130,31 @@ internal static class DiagnosticsDescriptors
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 
+    /// <summary>
+    ///     A lambda function can't be generated for more than 16 parameters.
+    /// </summary>
+    public static readonly DiagnosticDescriptor LambdaHasTooManyParameters =
+        new(
+            id: "FXKIT0010",
+            title: "Lambda function cannot be generated for more than 16 parameters",
+            messageFormat:
+            "'{0}' has {1} parameters, but the System.Func<> type only supports up to 16 parameters, so a lambda function cannot be generated",
+            category: Categories.GeneralCodeGeneration,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
+    /// <summary>
+    ///     Union constituents must use a primary constructor.
+    /// </summary>
+    public static readonly DiagnosticDescriptor UnionConstituentCannotDeclareConstructor =
+        new(
+            id: "FXKIT0011",
+            title: "Union constituents must use a primary constructor",
+            messageFormat:
+            "'{0}' is a constituent of union type '{1}' and cannot declare a constructor. Declare its parameters with a primary constructor, like 'partial record {0}(string Value);'.",
+            category: Categories.GeneralCodeGeneration,
+            defaultSeverity: DiagnosticSeverity.Error,
+            isEnabledByDefault: true);
+
     #endregion
 }

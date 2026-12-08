@@ -40,9 +40,9 @@ public static partial class Validation
     public static Option<TValid> ToOption<TValid, TInvalid>(this Validation<TValid, TInvalid> source)
         where TValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: Option<TValid>.Some,
-            Invalid: _ => Option<TValid>.None);
+        => source.TryGet(out var valid, out _)
+            ? Option<TValid>.Some(valid)
+            : Option<TValid>.None;
 
     /// <summary>
     ///     Converts the Validation to a Result in the Ok state if it was Valid, and in the Err
@@ -58,11 +58,10 @@ public static partial class Validation
         this Validation<TValid, TInvalid> source)
         where TValid : notnull
         where TInvalid : notnull
-        => source.Match(
-            Valid: Result<TValid, ValidationError<TInvalid>>.Ok,
-            Invalid: errs => errs.Aggregate(
-                new ValidationError<TInvalid>(Enumerable.Empty<TInvalid>().ToImmutableList()),
-                (ve, e) => new ValidationError<TInvalid>(Errors: ve.Errors.Add(e))));
+        => source.TryGet(out var valid, out var errors)
+            ? Result<TValid, ValidationError<TInvalid>>.Ok(valid)
+            : Result<TValid, ValidationError<TInvalid>>.Err(
+                new ValidationError<TInvalid>(ImmutableList.CreateRange(errors)));
 
     /// <summary>
     ///     Converts the Validation to a Result in the Ok state if it was Valid, and in the Err
@@ -81,5 +80,7 @@ public static partial class Validation
         where TValid : notnull
         where TInvalid : notnull
         where TNewInvalid : notnull
-        => source.ToResult().MapErr(e => selector(e.Errors));
+        => source.TryGet(out var valid, out var errors)
+            ? Result<TValid, TNewInvalid>.Ok(valid)
+            : Result<TValid, TNewInvalid>.Err(selector(ImmutableList.CreateRange(errors)));
 }

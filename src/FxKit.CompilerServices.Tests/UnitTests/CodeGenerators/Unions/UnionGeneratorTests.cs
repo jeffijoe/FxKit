@@ -119,6 +119,27 @@ public class UnionGeneratorTests
     }
 
     [Test]
+    public async Task ResolvesAliasesInParameterTypes()
+    {
+        var output = Generate(
+            """
+            using FxKit.CompilerServices;
+            using Reason = System.String;
+            using Codes = System.Collections.Generic.List<int>;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                partial record Invalid(Reason Text, Codes Codes);
+                partial record None;
+            }
+            """);
+        await output.VerifyGeneratedCode();
+    }
+
+    [Test]
     public async Task SupportsNullableAnnotationsOnGenerics()
     {
         var output = Generate(
@@ -214,6 +235,127 @@ public class UnionGeneratorTests
             }
             """);
         output.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task SharesInstancesOnlyForMembersWithoutState()
+    {
+        var output = Generate(
+            """
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                // Shares an instance: no state at all.
+                partial record Empty;
+
+                // Shares an instance per constructed type, like `Generic<int>`.
+                partial record Generic<T>;
+
+                // Shares an instance: a computed property has no backing field.
+                partial record Computed
+                {
+                    public string Message => "computed";
+                }
+
+                // Doesn't share: a settable auto-property has a backing field.
+                partial record WithProperty
+                {
+                    public string? Detail { get; set; }
+                }
+
+                // Doesn't share: the field is declared in another partial part, below.
+                partial record WithFieldElsewhere;
+
+                // Doesn't share: the `field` keyword gives the property a backing field.
+                partial record WithFieldKeyword
+                {
+                    public int Count { get => field; set => field = value; }
+                }
+
+                // Doesn't share: a constructor could have side effects.
+                partial record WithConstructor
+                {
+                    public WithConstructor() => System.Console.WriteLine("Created");
+                }
+
+                // Doesn't share: it has parameters.
+                partial record WithParameters(int Code);
+            }
+
+            public partial record Problem
+            {
+                public partial record WithFieldElsewhere
+                {
+                    public int Count;
+                }
+            }
+
+            // Doesn't share for any member: the union itself has state, which every member inherits.
+            [Union]
+            public partial record StatefulUnion
+            {
+                public string? Note { get; set; }
+
+                partial record Empty;
+            }
+            """);
+        await output.VerifyGeneratedCode();
+    }
+
+    [Test]
+    public async Task SkipsLambdaForMembersWithMoreThan16Parameters()
+    {
+        const string Source =
+            """
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Wide
+            {
+                partial record Sixteen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16);
+
+                partial record Seventeen(int A1, int A2, int A3, int A4, int A5, int A6, int A7, int A8, int A9, int A10, int A11, int A12, int A13, int A14, int A15, int A16, int A17);
+            }
+            """;
+
+        var generated = Generate(Source);
+        await generated.VerifyGeneratedCode();
+    }
+
+    [Test]
+    public void IgnoresAttributesOnAnotherPartialDeclarationInTheSameFile()
+    {
+        const string Source =
+            """
+            using System;
+            using FxKit.CompilerServices;
+
+            namespace Super.Duper.Unions;
+
+            [Union]
+            public partial record Problem
+            {
+                partial record Denied;
+            }
+
+            [Obsolete]
+            public partial record Problem
+            {
+                public int Code => 1;
+            }
+            """;
+
+        // Both declarations are candidates, since each has an attribute, and the symbol has the
+        // attributes of both. Only the first one should count as the union declaration, so the
+        // output is the same as without the second declaration's attribute. If both counted, the
+        // generator would add `Problem.g.cs` twice, and Roslyn would drop all of its output.
+        Generate(Source).Should().Be(Generate(Source.Replace("[Obsolete]", "")));
     }
 
     private static string Generate(string source) =>

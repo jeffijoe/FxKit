@@ -1,0 +1,4 @@
+﻿[
+  (12,23): error FXKIT0010: 'SeventeenArgs' has 17 parameters, but the System.Func<> type only supports up to 16 parameters, so a lambda function cannot be generated,
+  (7,23): error FXKIT0010: 'Seventeen' has 17 parameters, but the System.Func<> type only supports up to 16 parameters, so a lambda function cannot be generated
+]
