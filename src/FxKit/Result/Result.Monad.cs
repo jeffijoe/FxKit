@@ -58,6 +58,38 @@ public static partial class Result
             ? selector(ok)
             : Task.FromResult(Result<TNewOk, TErr>.Err(err));
 
+    /// <summary>
+    ///     Maps the source's Ok value with a step that can't fail, so the step's result fits any
+    ///     error type.
+    /// </summary>
+    [DebuggerHidden]
+    [StackTraceHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [GenerateTransformer]
+    public static Result<TNewOk, TErr> FlatMap<TOk, TErr, TNewOk>(
+        this Result<TOk, TErr> source,
+        Func<TOk, Result<TNewOk, Never>> selector)
+        where TOk : notnull
+        where TErr : notnull
+        where TNewOk : notnull =>
+        source.SelectMany(selector);
+
+    /// <summary>
+    ///     Asynchronously maps the source's Ok value with a step that can't fail, so the step's
+    ///     result fits any error type.
+    /// </summary>
+    [DebuggerHidden]
+    [StackTraceHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [GenerateTransformer]
+    public static Task<Result<TNewOk, TErr>> FlatMapAsync<TOk, TErr, TNewOk>(
+        this Result<TOk, TErr> source,
+        Func<TOk, Task<Result<TNewOk, Never>>> selector)
+        where TOk : notnull
+        where TErr : notnull
+        where TNewOk : notnull =>
+        source.SelectMany(selector);
+
     #endregion
 
     #region FlatMapErr
@@ -116,7 +148,7 @@ public static partial class Result
 
     #region LINQ
 
-    /// <inheritdoc cref="FlatMap{T,E,U}" />
+    /// <inheritdoc cref="FlatMap{T,E,U}(Result{T,E},Func{T,Result{U,E}})" />
     [DebuggerHidden]
     [StackTraceHidden]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

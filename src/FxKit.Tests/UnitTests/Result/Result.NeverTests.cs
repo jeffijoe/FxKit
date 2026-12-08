@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using FxKit.Testing.FluentAssertions;
 
 namespace FxKit.Tests.UnitTests.Result;
@@ -194,5 +194,50 @@ public class ResultNeverTests
 
         await resFive.Should().BeErr("E");
         saves.Should().Be(4);
+    }
+
+    [Test]
+    public void FlatMap_WhenStepCantFail_BindsIntoAnyErrorType()
+    {
+        var calls = 0;
+
+        Result<int, Never> Double(int value)
+        {
+            calls++;
+            return Result<int, Never>.Ok(value * 2);
+        }
+
+        Result<int, string>.Ok(4).FlatMap(Double).Should().BeOk(8);
+        Result<int, string>.Err("E").FlatMap(Double).Should().BeErr("E");
+
+        // Both this overload and the regular one match here, so this checks that C# can pick one.
+        Result<int, Never>.Ok(4).FlatMap(Double).Should().BeOk(8);
+        calls.Should().Be(2);
+    }
+
+    [Test]
+    public async Task FlatMapAsync_WhenStepCantFail_BindsIntoAnyErrorType()
+    {
+        var calls = 0;
+
+        Task<Result<int, Never>> DoubleAsync(int value)
+        {
+            calls++;
+            return Task.FromResult(value * 2).AsOkAsync();
+        }
+
+        await Result<int, string>.Ok(4).FlatMapAsync(DoubleAsync).Should().BeOk(8);
+        await Result<int, string>.Err("E").FlatMapAsync(DoubleAsync).Should().BeErr("E");
+        await Result<int, Never>.Ok(4).FlatMapAsync(DoubleAsync).Should().BeOk(8);
+        calls.Should().Be(2);
+    }
+
+    [Test]
+    public async Task FlatMapT_WhenStepCantFail_BindsIntoAnyErrorType()
+    {
+        Result<int, Never> Double(int value) => Result<int, Never>.Ok(value * 2);
+
+        await Result<int, string>.Ok(4).ToTask().FlatMapT(Double).Should().BeOk(8);
+        await Result<int, string>.Err("E").ToTask().FlatMapT(Double).Should().BeErr("E");
     }
 }
