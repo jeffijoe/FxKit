@@ -54,6 +54,34 @@ public class ErrorListTests
     }
 
     [Test]
+    public void First_ReturnsTheFirstError()
+    {
+        BakeValid<int>.Invalid("bad").UnwrapInvalid().First().Should().Be("bad");
+        BakeValid<int>.Invalid(["bad", "worse"]).UnwrapInvalid().First().Should().Be("bad");
+    }
+
+    [Test]
+    public void First_WhenTheValidationIsValid_Throws()
+    {
+        Validation<int, string>.Valid(1).TryGet(out _, out var errors);
+
+        errors.Invoking(e => e.First())
+            .Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage(
+                "The error list is empty because the validation is valid, so it has no first error.");
+    }
+
+    [Test]
+    public void FirstOrDefault_ReturnsTheFirstErrorOrDefault()
+    {
+        Validation<int, string>.Valid(1).TryGet(out _, out var errors);
+
+        BakeValid<int>.Invalid(["bad", "worse"]).UnwrapInvalid().FirstOrDefault().Should().Be("bad");
+        errors.FirstOrDefault().Should().BeNull();
+    }
+
+    [Test]
     public void ConstructingInvalidWithNoErrors()
     {
         // An empty list of errors means valid, so an invalid one must have at least 1 error.
