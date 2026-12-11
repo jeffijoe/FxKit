@@ -35,24 +35,32 @@ public static partial class Result
             : err;
 
     /// <summary>
-    ///     Turns a task into a task of a result that can't fail.
+    ///     Creates a result in the Ok state that can't fail.
     /// </summary>
     /// <remarks>
-    ///     This lets a LINQ query over results bind a step that returns a plain task. For example,
-    ///     given this method:
-    ///     <code><![CDATA[
-    ///         Task<Receipt> SendReceiptAsync(Report report);
-    ///     ]]></code>
-    ///     A query with any error type can bind it as a step:
+    ///     It converts implicitly to a <see cref="Result{T,E}" /> with any error type. As a method
+    ///     group, it turns a plain task into a step for a query with any error type. For example,
+    ///     given <c>Task&lt;Receipt&gt; SendReceiptAsync(Report report)</c>:
     ///     <code><![CDATA[
     ///         Task<Result<Receipt, ReportError>> receipt =
     ///             from report in Validate(draft)
-    ///             from sent in SendReceiptAsync(report)
-    ///                 .AsOkAsync()
+    ///             from sent in SendReceiptAsync(report).Map(Result.Ok)
     ///             select sent;
     ///     ]]></code>
     /// </remarks>
-    public static async Task<Result<T, Never>> AsOkAsync<T>(this Task<T> source)
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<T, Never> Ok<T>(T ok)
         where T : notnull =>
-        Result<T, Never>.Ok(await source.ConfigureAwait(false));
+        Result<T, Never>.Ok(ok);
+
+    /// <summary>
+    ///     Creates a result in the Err state that can't succeed. It converts implicitly to a
+    ///     <see cref="Result{T,E}" /> with any Ok type.
+    /// </summary>
+    [DebuggerHidden]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<Never, E> Err<E>(E error)
+        where E : notnull =>
+        Result<Never, E>.Err(error);
 }
