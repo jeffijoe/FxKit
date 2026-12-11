@@ -160,7 +160,7 @@ public static partial class Result
     ///     any error type.
     /// </summary>
     /// <remarks>
-    ///     Use <see cref="AsOkAsync{T}" /> to bind a plain task as a step.
+    ///     Use <c>.Map(Ok)</c> to bind a plain task as a step.
     /// </remarks>
     public static async Task<Result<U, E>> SelectMany<T, U, E>(
         this Task<Result<T, E>> source,

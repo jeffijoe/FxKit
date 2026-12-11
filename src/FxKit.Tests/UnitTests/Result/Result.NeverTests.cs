@@ -80,9 +80,14 @@ public class ResultNeverTests
     }
 
     [Test]
-    public async Task AsOkAsync_WrapsTheValueInOk()
+    public async Task ResultOkAndErr_WidenToAnyResult()
     {
-        await Task.FromResult(5).AsOkAsync().Should().BeOk(5);
+        Result<int, string> ok = FxKit.Result.Ok(5);
+        Result<int, string> err = FxKit.Result.Err("E");
+
+        ok.Should().BeOk(5);
+        err.Should().BeErr("E");
+        await Task.FromResult(5).Map(FxKit.Result.Ok).Should().BeOk(5);
     }
 
     [Test]
@@ -117,7 +122,7 @@ public class ResultNeverTests
         // A query over a Task of Result.
         var resOne =
             from a in Result<int, string>.Ok(4).ToTask()
-            from b in DoubleAsync(a).AsOkAsync()
+            from b in DoubleAsync(a).Map(Ok)
             select a + b;
 
         await resOne.Should().BeOk(12);
@@ -125,7 +130,7 @@ public class ResultNeverTests
         // A query that starts with a sync Result.
         var resTwo =
             from a in Result<int, string>.Ok(4)
-            from b in DoubleAsync(a).AsOkAsync()
+            from b in DoubleAsync(a).Map(Ok)
             select a + b;
 
         await resTwo.Should().BeOk(12);
@@ -141,14 +146,14 @@ public class ResultNeverTests
         // When the query has already failed, we don't run the step.
         var resFour =
             from a in Result<int, string>.Err("E").ToTask()
-            from b in DoubleAsync(a).AsOkAsync()
+            from b in DoubleAsync(a).Map(Ok)
             select a + b;
 
         await resFour.Should().BeErr("E");
 
         var resFive =
             from a in Result<int, string>.Err("E")
-            from b in DoubleAsync(a).AsOkAsync()
+            from b in DoubleAsync(a).Map(Ok)
             select a + b;
 
         await resFive.Should().BeErr("E");
@@ -169,7 +174,7 @@ public class ResultNeverTests
 
         var resTwo =
             from a in Result<int, Never>.Ok(4).ToTask()
-            from b in Task.FromResult(a * 2).AsOkAsync()
+            from b in Task.FromResult(a * 2).Map(Ok)
             select a + b;
 
         await resTwo.Should().BeOk(12);
@@ -188,7 +193,7 @@ public class ResultNeverTests
 
         var resOne =
             from a in Result<int, string>.Ok(4).ToTask()
-            from b in Task.FromResult(a * 2).AsOkAsync()
+            from b in Task.FromResult(a * 2).Map(Ok)
             select SaveAsync(a + b);
 
         await resOne.Should().BeOk(12);
@@ -202,7 +207,7 @@ public class ResultNeverTests
 
         var resThree =
             from a in Result<int, string>.Ok(4)
-            from b in Task.FromResult(a * 2).AsOkAsync()
+            from b in Task.FromResult(a * 2).Map(Ok)
             select SaveAsync(a + b);
 
         await resThree.Should().BeOk(12);
@@ -251,7 +256,7 @@ public class ResultNeverTests
         Task<Result<int, Never>> DoubleAsync(int value)
         {
             calls++;
-            return Task.FromResult(value * 2).AsOkAsync();
+            return Task.FromResult(value * 2).Map(Ok);
         }
 
         await Result<int, string>.Ok(4).FlatMapAsync(DoubleAsync).Should().BeOk(8);
