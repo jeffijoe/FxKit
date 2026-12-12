@@ -43,7 +43,7 @@ public static partial class Result
     ///     given <c>Task&lt;Receipt&gt; SendReceiptAsync(Report report)</c>:
     ///     <code><![CDATA[
     ///         Task<Result<Receipt, ReportError>> receipt =
-    ///             from report in Validate(draft)
+    ///             from report in Submit(draft)
     ///             from sent in SendReceiptAsync(report).Map(Result.Ok)
     ///             select sent;
     ///     ]]></code>

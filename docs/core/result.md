@@ -179,6 +179,101 @@ Result<int, string> result =
     select b;
 ```
 
+### Mixing sync and async steps
+
+A query can mix steps that return a `Result` with steps that return a `Task<Result>`. Once a step is async, the
+query returns a `Task<Result>`. For example, given these methods:
+
+```csharp
+Result<Report, ReportError> Submit(ReportDraft draft);
+Task<Result<Report, ReportError>> SaveAsync(Report report);
+Result<Receipt, ReportError> CreateReceipt(Report report);
+```
+
+A query can call them in any order, without turning the sync steps into tasks:
+
+```csharp
+Task<Result<Receipt, ReportError>> receipt =
+    from report in Submit(draft)
+    from saved in SaveAsync(report)
+    from created in CreateReceipt(saved)
+    select created;
+```
+
+Every step needs the same error type, so use `MapErr` or `MapErrT` to change a step's error first.
+
+The `select` can return a `Task` too, and the query awaits it. For example, given this method:
+
+```csharp
+Task<Receipt> StoreAsync(Receipt receipt);
+```
+
+```csharp
+Task<Result<Receipt, ReportError>> stored =
+    from report in Submit(draft)
+    from saved in SaveAsync(report)
+    from created in CreateReceipt(saved)
+    select StoreAsync(created);
+```
+
+### Steps that can't fail
+
+To bind a plain `Task<T>` as a step, use `.Map(Ok)`. For example, given this method:
+
+```csharp
+Task<Receipt> SendReceiptAsync(Report report);
+```
+
+A query with any error type can bind it:
+
+```csharp
+Task<Result<Receipt, ReportError>> receipt =
+    from report in Submit(draft)
+    from sent in SendReceiptAsync(report).Map(Ok)
+    select sent;
+```
+
+`Ok` with 1 type argument returns a `Result<T, Never>`, so `.Map(Ok)` turns the task into a
+`Task<Result<T, Never>>`. `Never` is a type with no values, so a `Result<T, Never>` is always `Ok`, and a query can
+bind it whatever its own error type is. Without the prelude import, write `.Map(Result.Ok)`.
+
+A `Result<T, Never>` converts implicitly to a `Result<T, E>`, and `IntoOk()` returns its value directly:
+
+```csharp
+Result<int, Never> count = Ok(3);
+Result<int, string> widened = count;
+int value = count.IntoOk();
+```
+
+`Err` with 1 type argument returns a `Result<Never, E>`, which converts the same way. That helps when the implicit
+conversion from a plain value doesn't work. For example, C# doesn't apply it to an interface, like
+`IReadOnlyList<Report>`:
+
+```csharp
+IReadOnlyList<Report> GetReports();
+
+Result<IReadOnlyList<Report>, string> Find(bool allowed) =>
+    allowed
+        ? Ok(GetReports()) // `GetReports()` alone wouldn't compile here
+        : Err("Not allowed");
+```
+
+`FlatMap` and `FlatMapAsync` also accept a step that returns a `Result<T, Never>`, without a cast.
+
+::: warning
+`.Map(Ok)` on a task that already returns a `Result` wraps that `Result` in another one. That's allowed, but the
+query won't stop when the inner `Result` is an `Err`. For example, if `SaveAsync` returns a
+`Task<Result<Unit, DbError>>`:
+
+```csharp
+// `saved` is a `Result<Unit, DbError>`, so the query keeps going when the save fails.
+from saved in SaveAsync(report).Map(Ok)
+```
+
+If the query should stop when the save fails, use `MapErrT` to turn the `DbError` into the query's error type
+instead.
+:::
+
 ### FlatMapErr
 
 For binding the error:
@@ -320,7 +415,6 @@ public Task<Result<int, ReadAndParseError>> ReadAndParseAsync(string path) =>
         .MapErr(e => e.Match(
             NotANumber: ReadAndParseError.FileDidNotContainNumber.Of,
             Overflow: ReadAndParseError.NumberOverflow.Of))
-        .AsTask() // The `AsTask` is needed to align the types
 
     // Return the value
     select parsed;
@@ -335,8 +429,7 @@ In `ReadAndParseAsync`, we start by reading the file. If that fails, we wrap the
 If it succeeds, we parse the number. If that fails, we map the error to our new error type. Finally, we return the
 value.
 
-You may have noticed some interesting bits and pieces such as the `[EnumMatch]`, `[Union]`, `MapErr` and `MapErrT`,
-and `AsTask`.
+You may have noticed some interesting bits and pieces such as the `[EnumMatch]`, `[Union]`, `MapErr` and `MapErrT`.
 
 * [`[EnumMatch]`](/compiler/enum-match) is used to generate an exhaustive `Match` method for the enum type.
 * [`[Union]`](/compiler/union) declares the type as a union type and marks it `abstract` - each `partial record` defined
@@ -346,5 +439,6 @@ and `AsTask`.
 * [`MapErr`](#maperr) maps the error of the result, in case the result is in the error state
 * `MapErrT` is like `.Map(x => x.MapErr(y => ...))` - the reason we used it here is because we are working
   with `Task<Result<..>>` rather than `Result` directly.
-* `AsTask` is used to turn a `Result` into a `Task<Result<..>>` in order to satisfy the compiler - this is needed for
-  the LINQ syntax to work.
+
+Also note that `ParseInt` returns a plain `Result`, but the query binds it as a step without turning it into a task
+first. See [mixing sync and async steps](#mixing-sync-and-async-steps).
