@@ -107,9 +107,8 @@ public sealed class InsertionOrderedDictionary<TKey, TValue>
     public bool Contains(KeyValuePair<TKey, TValue> item) => _dict.Contains(item);
 
     /// <inheritdoc />
-    [ExcludeFromCodeCoverage]
     public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex) =>
-        _dict.CopyTo(array, arrayIndex);
+        CopyInOrder(this, array, arrayIndex);
 
     /// <inheritdoc />
     [ExcludeFromCodeCoverage]
@@ -163,6 +162,28 @@ public sealed class InsertionOrderedDictionary<TKey, TValue>
     }
 
     /// <summary>
+    ///     Copies the items in the order that <paramref name="source" /> yields them. The inner dictionary's
+    ///     own <c>CopyTo</c> doesn't keep the insertion order once a key has been removed.
+    /// </summary>
+    private void CopyInOrder<T>(IEnumerable<T> source, T[] array, int arrayIndex)
+    {
+        ArgumentNullException.ThrowIfNull(array);
+        ArgumentOutOfRangeException.ThrowIfNegative(arrayIndex);
+
+        if (array.Length - arrayIndex < Count)
+        {
+            throw new ArgumentException(
+                "The items don't fit in the array from the given index.",
+                nameof(array));
+        }
+
+        foreach (var item in source)
+        {
+            array[arrayIndex++] = item;
+        }
+    }
+
+    /// <summary>
     ///     Collection that, when enumerated, returns the values in insertion order.
     /// </summary>
     private class ValueCollection : ICollection<TValue>
@@ -205,7 +226,7 @@ public sealed class InsertionOrderedDictionary<TKey, TValue>
         /// <inheritdoc />
         [ExcludeFromCodeCoverage]
         [MustDisposeResource]
-        IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)_collection).GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
         /// <inheritdoc />
         [ExcludeFromCodeCoverage]
@@ -220,8 +241,8 @@ public sealed class InsertionOrderedDictionary<TKey, TValue>
         public bool Contains(TValue item) => _collection.Contains(item);
 
         /// <inheritdoc />
-        [ExcludeFromCodeCoverage]
-        public void CopyTo(TValue[] array, int arrayIndex) => _collection.CopyTo(array, arrayIndex);
+        public void CopyTo(TValue[] array, int arrayIndex) =>
+            _dict.CopyInOrder(this, array, arrayIndex);
 
         /// <inheritdoc />
         [ExcludeFromCodeCoverage]

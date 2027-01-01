@@ -1,3 +1,4 @@
+using System.Collections;
 using FluentAssertions;
 using FxKit.Collections;
 
@@ -138,5 +139,88 @@ public class InsertionOrderedDictionaryTests
             }
         };
         source.Select(x => x.Value).Should().Equal("One", "Two");
+    }
+
+    [Test]
+    public void KeepsInsertionOrderAfterRemovingAndAdding()
+    {
+        // The inner dictionary puts 4 in the free slot that 2 leaves behind, so its own order is 1, 4, 3.
+        var source = new InsertionOrderedDictionary<int, string>
+        {
+            [1] = "One",
+            [2] = "Two",
+            [3] = "Three"
+        };
+
+        source.Remove(2);
+        source[4] = "Four";
+
+        source.Select(x => x.Key).Should().Equal(1, 3, 4);
+        source.Keys.Should().Equal(1, 3, 4);
+        source.Values.Should().Equal("One", "Three", "Four");
+
+        // These copy the items with `CopyTo` instead of enumerating them.
+        source.ToList().Select(x => x.Key).Should().Equal(1, 3, 4);
+        source.ToArray().Select(x => x.Key).Should().Equal(1, 3, 4);
+        source.Values.ToList().Should().Equal("One", "Three", "Four");
+        source.Values.ToArray().Should().Equal("One", "Three", "Four");
+
+        // The non-generic enumerator is a separate member, so it can have a different order.
+        var values = new List<object?>();
+        foreach (var value in (IEnumerable)source.Values)
+        {
+            values.Add(value);
+        }
+
+        values.Should().Equal("One", "Three", "Four");
+    }
+
+    [Test]
+    public void CopyTo_StartsAtTheIndex()
+    {
+        var source = new InsertionOrderedDictionary<int, string>
+        {
+            [1] = "One",
+            [2] = "Two"
+        };
+
+        var pairs = new KeyValuePair<int, string>[4];
+        source.CopyTo(pairs, arrayIndex: 1);
+        pairs.Select(x => x.Key).Should().Equal(0, 1, 2, 0);
+
+        var values = new string?[4];
+        source.Values.CopyTo(values!, arrayIndex: 1);
+        values.Should().Equal(null, "One", "Two", null);
+    }
+
+    [Test]
+    public void CopyTo_ThrowsWithoutCopyingWhenTheItemsDoNotFit()
+    {
+        var source = new InsertionOrderedDictionary<int, string>
+        {
+            [1] = "One",
+            [2] = "Two"
+        };
+
+        var pairs = new KeyValuePair<int, string>[2];
+        source.Invoking(x => x.CopyTo(pairs, arrayIndex: 1)).Should().Throw<ArgumentException>();
+
+        source.Invoking(x => x.CopyTo(pairs, arrayIndex: -1))
+            .Should()
+            .Throw<ArgumentOutOfRangeException>();
+
+        pairs.Should().AllBeEquivalentTo(default(KeyValuePair<int, string>));
+
+        var values = new string?[2];
+
+        source.Invoking(x => x.Values.CopyTo(values!, arrayIndex: 1))
+            .Should()
+            .Throw<ArgumentException>();
+
+        source.Invoking(x => x.Values.CopyTo(values!, arrayIndex: -1))
+            .Should()
+            .Throw<ArgumentOutOfRangeException>();
+
+        values.Should().Equal(null, null);
     }
 }
