@@ -111,8 +111,7 @@ public sealed class InsertionOrderedDictionary<TKey, TValue>
         CopyInOrder(this, array, arrayIndex);
 
     /// <inheritdoc />
-    [ExcludeFromCodeCoverage]
-    public bool Remove(KeyValuePair<TKey, TValue> item) => Remove(item.Key);
+    public bool Remove(KeyValuePair<TKey, TValue> item) => Contains(item) && Remove(item.Key);
 
     /// <inheritdoc />
     public void Add(TKey key, TValue value)

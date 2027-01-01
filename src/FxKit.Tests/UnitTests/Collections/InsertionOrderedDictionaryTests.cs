@@ -223,4 +223,20 @@ public class InsertionOrderedDictionaryTests
 
         values.Should().Equal(null, null);
     }
+
+    [Test]
+    public void RemovesPairOnlyWhenTheValueMatches()
+    {
+        var source = new InsertionOrderedDictionary<int, string>
+        {
+            [1] = "One"
+        };
+
+        source.Remove(new KeyValuePair<int, string>(key: 1, value: "Two")).Should().BeFalse();
+        source.Should().ContainKey(1);
+
+        source.Remove(new KeyValuePair<int, string>(key: 1, value: "One")).Should().BeTrue();
+        source.Should().BeEmpty();
+        source.Keys.Should().BeEmpty();
+    }
 }
