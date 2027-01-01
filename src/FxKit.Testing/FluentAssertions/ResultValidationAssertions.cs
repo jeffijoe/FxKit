@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using FluentAssertions;
 using FluentAssertions.Execution;
 
@@ -48,6 +49,7 @@ public class ResultValidationAssertions<T, E>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public T BeOk(
         T expected,
         string because = "",
@@ -65,6 +67,7 @@ public class ResultValidationAssertions<T, E>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public E BeErr(
         E expected,
         string because = "",

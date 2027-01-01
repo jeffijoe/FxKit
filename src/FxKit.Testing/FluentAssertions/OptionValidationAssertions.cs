@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using FluentAssertions;
 using FluentAssertions.Execution;
 
@@ -62,6 +63,7 @@ public class OptionValidationAssertions<T>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public T BeSome(
         T expected,
         string because = "",

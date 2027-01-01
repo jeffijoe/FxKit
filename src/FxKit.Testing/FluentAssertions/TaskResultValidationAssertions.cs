@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace FxKit.Testing.FluentAssertions;
 
 /// <summary>
@@ -27,6 +29,7 @@ public class TaskResultValidationAssertions<T, E>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public async Task<T> BeOk(
         T expected,
         string because = "",
@@ -43,6 +46,7 @@ public class TaskResultValidationAssertions<T, E>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public async Task<E> BeErr(
         E expected,
         string because = "",
