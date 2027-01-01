@@ -244,6 +244,16 @@ FxKit.Testing provides the following assertion extensions:
 - `BeInvalid()` - Assert that the validation is invalid
 - `BeInvalid(expectedErrors)` - Assert that the validation contains specific errors
 
+### Giving a Reason
+
+Every assertion also takes a `because`. When the value is a string, a single text is the expected value, so name the
+argument to only give a reason:
+
+```csharp
+result.Should().BeOk("Jane");                     // Compares the value with "Jane"
+result.Should().BeOk(because: "the name is set"); // Only checks that it's Ok
+```
+
 ### Task-based Assertions
 
 All the above assertions are also available for their async counterparts:

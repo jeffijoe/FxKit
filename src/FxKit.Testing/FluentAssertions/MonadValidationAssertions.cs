@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using System.Runtime.CompilerServices;
+using FluentAssertions;
 using FluentAssertions.Execution;
 
 namespace FxKit.Testing.FluentAssertions;
@@ -30,6 +31,7 @@ public class ValidationAssertions<T, E>
     /// <param name="because"></param>
     /// <param name="becauseArgs"></param>
     /// <returns></returns>
+    [OverloadResolutionPriority(1)]
     public T BeValid(
         T expected,
         string because = "",

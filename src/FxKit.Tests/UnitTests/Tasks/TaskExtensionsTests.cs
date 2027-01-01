@@ -84,6 +84,6 @@ public class TaskExtensionsTests
             let summed = n1 + n2
             select summed.ToString();
 
-        sum.Should().BeErr("boo! not a number");
+        sum.Should().BeErr("num2 invalid");
     }
 }
